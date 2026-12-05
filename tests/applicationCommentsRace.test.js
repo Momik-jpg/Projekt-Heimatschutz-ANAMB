@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const detailSource = readFileSync(new URL("../public/js/detail.js", import.meta.url), "utf8");
+const commentsSource = readFileSync(new URL("../public/js/comments.js", import.meta.url), "utf8");
 
 function createHarness() {
   const pending = [];
@@ -23,7 +23,7 @@ function createHarness() {
     escapeHtml: (value) => String(value),
     formatDateTime: (value) => value
   };
-  vm.runInNewContext(detailSource, harness);
+  vm.runInNewContext(commentsSource, harness);
   return { harness, pending };
 }
 
