@@ -70,3 +70,20 @@ test("ein alter Fehler wird nach Wechsel zu einem anderen Fall nicht angezeigt",
   await first;
   assert.deepEqual(messages, []);
 });
+
+test("denselben Fall erneut öffnen verwirft den begonnenen Entwurf nicht", async () => {
+  const { context, pending } = createHarness();
+  const first = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Gespeicherte Notiz", assignee: "Team A" });
+  await first;
+
+  context.el.fNote.value = "Entwurf zu A";
+  const second = context.selectItem("A");
+  const duringReload = context.el.fNote.value;
+  pending[1].resolve({ id: "A", note: "Gespeicherte Notiz", assignee: "Team B" });
+  await second;
+
+  assert.equal(duringReload, "Entwurf zu A");
+  assert.equal(context.el.fNote.value, "Entwurf zu A");
+  assert.equal(context.el.fAssignee.value, "Team B");
+});

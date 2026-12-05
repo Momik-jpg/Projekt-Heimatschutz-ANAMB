@@ -349,7 +349,13 @@ function preferredMunicipalitySourceLink(item) {
   return { url: "", label: "Gemeindequelle öffnen", name: "" };
 }
 
-const decisionFields = ["fWorkflow", "fAssignee", "fNote"];
+function savedDecisionValues(item) {
+  return {
+    fWorkflow: item.workflowStatus in WORKFLOW ? item.workflowStatus : "new",
+    fAssignee: item.assignee || "",
+    fNote: item.note || ""
+  };
+}
 
 function renderDetail(decisionFieldsBeforeRequest = null) {
   renderApplicationCommentDraft();
@@ -405,14 +411,9 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
   el.srcMeta.textContent = `Quelle: ${item.source || "Quelle ohne Namen"}${item.sourceReference ? ` · ${item.sourceReference}` : ""}`;
   renderAiMeta(item);
   renderSourceEvidence(item);
-  const savedValues = {
-    fWorkflow: item.workflowStatus in WORKFLOW ? item.workflowStatus : "new",
-    fAssignee: item.assignee || "",
-    fNote: item.note || ""
-  };
-  for (const field of decisionFields) {
+  for (const [field, savedValue] of Object.entries(savedDecisionValues(item))) {
     if (!decisionFieldsBeforeRequest || el[field].value === decisionFieldsBeforeRequest[field]) {
-      el[field].value = savedValues[field];
+      el[field].value = savedValue;
     }
   }
   renderTimeline(item);
@@ -424,13 +425,14 @@ let latestDetailRequest = 0;
 async function selectItem(id) {
   const request = ++latestDetailRequest;
   const isCurrent = () => request === latestDetailRequest && state.selectedId === id;
+  const reopeningSameCase = state.selectedId === id;
   state.selectedId = id;
   const item = state.items.find((entry) => entry.id === id);
   const wasUnread = item && !item.isRead;
   if (wasUnread) item.isRead = true;
   renderTable();
-  renderDetail();
-  const decisionFieldsBeforeRequest = Object.fromEntries(decisionFields.map((field) => [field, el[field].value]));
+  const decisionFieldsBeforeRequest = item ? savedDecisionValues(item) : null;
+  renderDetail(reopeningSameCase ? decisionFieldsBeforeRequest : null);
   loadComments(id);
   try {
     const detail = await requestJson(`/api/applications/${encodeURIComponent(id)}`);
