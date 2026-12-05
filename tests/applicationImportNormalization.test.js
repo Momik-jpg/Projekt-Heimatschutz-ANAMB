@@ -80,3 +80,37 @@ test("belegtes Publikationsdatum bleibt vor und nach Beginn der Auflage erhalten
     }
   }
 });
+
+test("Auflage über Neujahr übernimmt das fehlende Jahr des Januar-Enddatums korrekt", () => {
+  assert.deepEqual(extractPublicationDateRange("Auflage 28.12.2026 – 08.01."), {
+    publicationDate: "2026-12-28",
+    deadlineDate: "2027-01-08"
+  });
+  assert.deepEqual(extractPublicationDateRange("Auflage vom 28. Dezember 2026 bis und mit 8. Januar"), {
+    publicationDate: "2026-12-28",
+    deadlineDate: "2027-01-08"
+  });
+});
+
+test("widersprüchliche ausdrücklich datierte Auflagen ergeben keinen Zeitraum", () => {
+  assert.deepEqual(extractPublicationDateRange("Auflage vom 28. Dezember 2026 bis 8. Januar 2026"), {
+    publicationDate: "",
+    deadlineDate: ""
+  });
+});
+
+test("Publikationen kurz nach Zürcher Mitternacht gelten auch auf einem UTC-Runner als heute", () => {
+  const originalTimezone = process.env.TZ;
+  process.env.TZ = "UTC";
+  try {
+    for (const [publicationDate, referenceDate] of [
+      ["2026-01-15", "2026-01-14T23:10:00Z"],
+      ["2026-07-15", "2026-07-14T22:10:00Z"]
+    ]) {
+      assert.equal(normalizeImportedDates({ publicationDate, referenceDate }).publicationDate, publicationDate);
+    }
+  } finally {
+    if (originalTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimezone;
+  }
+});
