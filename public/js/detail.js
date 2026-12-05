@@ -752,9 +752,13 @@ function nextOpen() {
   if (!open.length) return;
   const index = open.findIndex((item) => item.id === state.selectedId);
   const next = open[(index + 1) % open.length];
+  const rowSelector = `tr[data-id="${CSS.escape(next.id)}"]`;
+  if (!$(rowSelector, el.tbody) && $("[data-show-older]", el.tbody)) {
+    // The next result may be in the collapsed older group.
+    state.showOlder = true;
+  }
   selectItem(next.id);
-  const row = $(`#tbody tr[data-id="${CSS.escape(next.id)}"]`);
-  row?.scrollIntoView({ block: "center" });
+  $(rowSelector, el.tbody)?.scrollIntoView({ block: "center" });
 }
 
 function switchView(view) {
