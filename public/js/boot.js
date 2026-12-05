@@ -223,11 +223,17 @@ function wireEvents() {
     if (event.target.closest("[data-show-older]")) {
       state.showOlder = !state.showOlder;
       renderTable();
+      if (event.detail === 0) {
+        el.tbody.querySelector("[data-show-older]")?.focus({ preventScroll: true });
+      }
       return;
     }
     const openButton = event.target.closest("[data-open-application]");
     if (openButton) {
       selectItem(openButton.dataset.openApplication);
+      // Keyboard and assistive activation should continue in the details,
+      // not at the beginning of the page after the row is replaced.
+      if (event.detail === 0) el.detailHeading?.focus();
       return;
     }
     const row = event.target.closest("tr[data-id]");

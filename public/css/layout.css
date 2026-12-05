@@ -35,6 +35,7 @@
   background: var(--panel);
 }
 .panel-head h2 { font-size: 1rem; }
+#detailHeading:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .panel-head .sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
 .count-tag {
   display: inline-flex; align-items: center;

@@ -152,6 +152,7 @@ function collectElements() {
     fltWf: $("#fltWf"),
     resetFilters: $("#resetFilters"),
     tbody: $("#tbody"),
+    detailHeading: $("#detailHeading"),
     detailHelper: $("#detailHelper"),
     detailStatusBadge: $("#detailStatusBadge"),
     detailEmpty: $("#detailEmpty"),
