@@ -674,10 +674,16 @@ async function loadDashboard() {
 
 async function loadApplications() {
   const payload = await requestJson("/api/applications");
+  const previous = state.items.find((item) => item.id === state.selectedId);
   state.items = payload.items ?? [];
   if (state.selectedId && !state.items.some((item) => item.id === state.selectedId)) {
     state.selectedId = null;
   }
+  return {
+    selectedId: state.selectedId,
+    detailRequest: latestDetailRequest,
+    decisionFieldsBeforeRequest: state.selectedId && previous ? savedDecisionValues(previous) : null
+  };
 }
 
 async function loadAdminData() {
@@ -708,9 +714,12 @@ async function loadAdminData() {
 }
 
 async function refreshAll() {
-  await Promise.all([loadDashboard(), loadApplications()]);
+  const [, previous] = await Promise.all([loadDashboard(), loadApplications()]);
   await loadAdminData();
-  renderAll();
+  // A refreshed list must not overwrite a local edit or redraw a different
+  // case that was opened or saved while the administration data was loading.
+  const refreshDetails = previous.selectedId === state.selectedId && previous.detailRequest === latestDetailRequest;
+  renderAll({ refreshDetails, decisionFieldsBeforeRequest: previous.decisionFieldsBeforeRequest });
   if (state.selectedId) loadComments(state.selectedId);
 }
 
