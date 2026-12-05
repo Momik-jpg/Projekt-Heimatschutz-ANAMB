@@ -211,7 +211,17 @@ function renderMunicipalityOptions() {
 }
 
 function renderTable() {
-  const rows = visibleItems();
+  const now = new Date();
+  const rows = visibleItems(now);
+  const recentRows = rows.filter((item) => publicationAgeDays(item, now) <= 14);
+  const olderRows = rows.filter((item) => publicationAgeDays(item, now) > 14);
+  const visibleRows = state.showOlder ? rows : recentRows;
+  const notice = state.selectedId && !visibleRows.some((item) => item.id === state.selectedId)
+    ? "Das ausgewählte Baugesuch ist in der Liste ausgeblendet." : "";
+  if (el.detailFilterNotice && el.detailFilterNotice.textContent !== notice) {
+    el.detailFilterNotice.textContent = notice;
+  }
+
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
   el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
 
@@ -224,8 +234,6 @@ function renderTable() {
     return;
   }
 
-  const recentRows = rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = rows.filter((item) => publicationAgeDays(item) > 14);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";
