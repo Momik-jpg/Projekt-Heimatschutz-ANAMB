@@ -29,10 +29,26 @@ test("Nächstes offenes macht einen ausgewählten älteren Fall in der Liste sic
   await expect(disclosure).toHaveAttribute("aria-expanded", "false");
   await expect(older).toHaveCount(0);
 
-  await page.locator("#nextOpen").click();
+  await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith("/NEXT-OLDER")),
+    page.locator("#nextOpen").click()
+  ]);
   await expect(page.locator("#detailHelper")).toContainText("NEXT-OLDER");
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(older).toBeVisible();
   await expect(older).toHaveClass(/selected/);
-  await expect(page.locator("#caseListHint")).toBeEmpty();
+  const hint = page.locator("#caseListHint");
+  await expect(hint).toBeEmpty();
+  await page.locator(".team summary").click();
+  const draft = page.locator("#fNote");
+  await draft.fill("Fiktiver Entwurf für den älteren Fall.");
+
+  await disclosure.click();
+  await expect(older).toHaveCount(0);
+  await expect(hint).toHaveText("Dieser Fall ist unter «Mehr anzeigen» bei den älteren Publikationen.");
+  await expect(draft).toHaveValue("Fiktiver Entwurf für den älteren Fall.");
+  await disclosure.click();
+  await expect(older).toBeVisible();
+  await expect(hint).toBeEmpty();
+  await expect(draft).toHaveValue("Fiktiver Entwurf für den älteren Fall.");
 });

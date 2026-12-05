@@ -202,11 +202,16 @@ function renderMunicipalityOptions() {
   el.fltMun.value = selected;
 }
 
-function updateCaseListHint() {
+function updateCaseListHint(olderRows = []) {
   if (!el.caseListHint) return;
   const id = state.selectedId;
   const outsideList = id && !el.tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
-  const hint = outsideList ? "Dieser Fall ist in der aktuellen Liste ausgeblendet." : "";
+  let hint = "";
+  if (outsideList) {
+    hint = !state.showOlder && olderRows.some((item) => item.id === id)
+      ? "Dieser Fall ist unter «Mehr anzeigen» bei den älteren Publikationen."
+      : "Dieser Fall ist in der aktuellen Liste ausgeblendet.";
+  }
   if (el.caseListHint.textContent !== hint) el.caseListHint.textContent = hint;
 }
 
@@ -268,7 +273,7 @@ function renderTable() {
     ? `<tr class="older-control-row"><td colspan="5"><button class="show-older" type="button" data-show-older aria-expanded="${state.showOlder}">${state.showOlder ? "Ältere Publikationen ausblenden" : `Mehr anzeigen · ${olderRows.length} vor über 14 Tagen publiziert`}</button></td></tr>`
     : "";
   el.tbody.innerHTML = `${recentMarkup}${olderControl}${olderMarkup}`;
-  updateCaseListHint();
+  updateCaseListHint(olderRows);
 }
 
 function recommendationTitle(item) {
