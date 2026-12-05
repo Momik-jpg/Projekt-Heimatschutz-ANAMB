@@ -181,3 +181,21 @@ test("deriveReconciliationStatus deckt alle Status ab", () => {
   );
   assert.equal(deriveReconciliationStatus([]), RECONCILIATION_STATUS.MISSING_PUBLICATION);
 });
+
+test("widersprüchlicher Parzellentreffer verdrängt keinen eindeutigen Adresstreffer", () => {
+  const incoming = {
+    municipality: "Baden",
+    publicationDate: "2026-12-05",
+    parcel: "7243",
+    address: "Landstrasse 4",
+    projectType: "Werkleitungen und Schaltanlagenraum"
+  };
+  const ara = { ...incoming, id: "ARA", address: "Laufäcker", projectType: "Faul- und Speicheranlagen" };
+  const landstrasse = { ...incoming, id: "LANDSTRASSE", parcel: "7251, 7243" };
+
+  assert.equal(findReconciliationMatch(incoming, [ara]).status, "ambiguous");
+  const result = findReconciliationMatch(incoming, [ara, landstrasse]);
+  assert.equal(result.status, "matched");
+  assert.equal(result.candidate.id, "LANDSTRASSE");
+  assert.equal(result.rule, "publication+address");
+});
