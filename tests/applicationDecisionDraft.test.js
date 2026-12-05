@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
+const decisionSource = readFileSync(new URL("../public/js/decisions.js", import.meta.url), "utf8");
 const detailSource = readFileSync(new URL("../public/js/detail.js", import.meta.url), "utf8");
 
 function createHarness() {
@@ -31,7 +32,7 @@ function createHarness() {
     loadComments() {}, toast: (message) => messages.push(message),
     requestJson: (url) => new Promise((resolve, reject) => pending.push({ url, resolve, reject }))
   };
-  vm.runInNewContext(detailSource, context);
+  vm.runInNewContext([decisionSource, detailSource].join("\n"), context);
   for (const name of ["renderTable", "renderAiMeta", "renderSourceEvidence", "renderTimeline", "updateMap", "agisHref", "buildDataLinkLabel",
     "renderMunicipalityOptions", "updateTabCounts", "renderDashboard", "renderSources", "renderImportPane", "renderKeys"]) {
     context[name] = () => {};
