@@ -163,3 +163,60 @@ test("eine verzögerte Speicherbestätigung bewahrt den neueren synchronisierten
   await expect(project).toHaveText("Berichtigte Projektbeschreibung");
   await expect(note).toHaveValue("Neuere Entscheidung");
 });
+
+test("spät geladene alte Details überschreiben keine inzwischen korrigierte Publikation", async ({ page }) => {
+  await page.route(/^https:\/\//, (route) => route.abort());
+  await page.clock.setFixedTime(new Date("2026-06-25T12:00:00Z"));
+  const initial = {
+    id: "READ-FIXTURE",
+    municipality: "Aarau",
+    description: "Vorherige Publikation",
+    publicationDate: "2026-06-23",
+    workflowStatus: "new",
+    note: "Vorherige Notiz",
+    isRead: true,
+    updatedAt: "2026-06-25T10:00:00.000Z"
+  };
+  const newer = {
+    ...initial,
+    description: "Korrigierte Publikation aus dem Abgleich",
+    note: "Neuere Notiz",
+    updatedAt: "2026-06-25T10:03:00.000Z"
+  };
+  const oldDetailRequested = Promise.withResolvers();
+  const releaseOldDetail = Promise.withResolvers();
+  let synchronized = false;
+  await page.route("**/api/applications", (route) => route.fulfill({ json: { items: [synchronized ? newer : initial] } }));
+  await page.route("**/api/applications/READ-FIXTURE", async (route) => {
+    oldDetailRequested.resolve();
+    await releaseOldDetail.promise;
+    return route.fulfill({ json: {
+      ...initial, description: "Verspätete alte Details", updatedAt: "2026-06-25T10:02:00.000Z"
+    } });
+  });
+  await page.route("**/api/applications/READ-FIXTURE/comments", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/sync", (route) => {
+    synchronized = true;
+    return route.fulfill({ json: {} });
+  });
+
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  const project = page.locator("#fProject");
+  let response;
+  try {
+    await page.getByRole("button", { name: /Fall READ-FIXTURE.*öffnen/ }).click();
+    await oldDetailRequested.promise;
+    await page.locator("#syncBtn").click();
+    await expect(project).toHaveText("Korrigierte Publikation aus dem Abgleich");
+    response = page.waitForResponse("**/api/applications/READ-FIXTURE");
+  } finally {
+    releaseOldDetail.resolve();
+  }
+  await (await response).finished();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(project).toHaveText("Korrigierte Publikation aus dem Abgleich");
+  await expect(page.getByRole("textbox", { name: "Interne Notiz" })).toHaveValue("Neuere Notiz");
+});

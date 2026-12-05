@@ -314,3 +314,44 @@ test("eine ältere Speicherantwort setzt neuere Falldaten nicht auf den alten St
   assert.equal(context.state.items[0].note, "Neuere Entscheidung");
   assert.equal(context.el.fNote.value, "Neuere Entscheidung");
 });
+
+test("eine alte Detailantwort überschreibt keinen neueren importierten Listenstand", async () => {
+  const { context, pending } = createHarness();
+  const opening = context.selectItem("A");
+  const refresh = context.loadApplications();
+  pending[1].resolve({ items: [{
+    id: "A", note: "Aktuelle Notiz", description: "Neuere Publikation",
+    updatedAt: "2026-06-25T10:03:00.000Z"
+  }] });
+  await refresh;
+  context.renderAll();
+  pending[0].resolve({
+    id: "A", note: "Alte Notiz", description: "Alte Publikation",
+    updatedAt: "2026-06-25T10:02:00.000Z"
+  });
+  await opening;
+  assert.equal(context.state.items[0].description, "Neuere Publikation");
+  assert.equal(context.el.fNote.value, "Aktuelle Notiz");
+});
+
+test("eine alte Liste behält den neueren Detailstand und übernimmt andere Fälle", async () => {
+  const { context, pending } = createHarness();
+  const refresh = context.loadApplications();
+  const opening = context.selectItem("A");
+  pending[1].resolve({
+    id: "A", note: "Neuere Details", description: "Berichtigter Text",
+    updatedAt: "2026-06-25T10:03:00.000Z"
+  });
+  await opening;
+  pending[0].resolve({ items: [{
+    id: "A", note: "Alte Notiz", description: "Alter Text",
+    updatedAt: "2026-06-25T10:02:00.000Z"
+  }, {
+    id: "B", description: "Anderer aktualisierter Fall",
+    updatedAt: "2026-06-25T10:01:00.000Z"
+  }] });
+  await refresh;
+  assert.equal(context.state.items[0].description, "Berichtigter Text");
+  assert.equal(context.state.items[0].note, "Neuere Details");
+  assert.equal(context.state.items[1].description, "Anderer aktualisierter Fall");
+});

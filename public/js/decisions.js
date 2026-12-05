@@ -73,14 +73,22 @@ function decisionListReadStamp() {
   return { session: decisionSession, revision: decisionRevision };
 }
 
+function isOlderApplicationSnapshot(incoming, current) {
+  // The shared server clock only orders snapshots with known timestamps.
+  // If either date is absent or invalid, keep the existing request-order rules.
+  return Date.parse(incoming?.updatedAt) < Date.parse(current?.updatedAt);
+}
+
 function reconcileDecisionList(items, stamp) {
   if (stamp.session !== decisionSession) return null;
-  if (stamp.revision === decisionRevision) return items;
 
   const currentById = new Map(state.items.map((item) => [item.id, item]));
   return items.map((item) => {
-    const writes = lastDecisionFieldWrite.get(item.id);
     const current = currentById.get(item.id);
+    if (isOlderApplicationSnapshot(item, current)) return current;
+    if (stamp.revision === decisionRevision) return item;
+
+    const writes = lastDecisionFieldWrite.get(item.id);
     if (!writes || !current) return item;
     const confirmed = {};
     for (const [key, revision] of writes) {
@@ -140,7 +148,7 @@ async function patchSelectedApplication(changes, message) {
   clearAcceptedDecisionFields(applicationId, changes, updated, decisionFieldsAtSave);
   const refreshDetails = state.selectedId === applicationId;
   const previous = state.items.find((item) => item.id === applicationId);
-  if (Date.parse(updated.updatedAt) < Date.parse(previous?.updatedAt)) {
+  if (isOlderApplicationSnapshot(updated, previous)) {
     // A later server snapshot is already visible. Keep it without treating
     // this response as a newer confirmed write for other in-flight reads.
     if (refreshDetails) renderDetail(decisionFieldsAtSave);

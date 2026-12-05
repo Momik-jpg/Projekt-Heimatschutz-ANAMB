@@ -437,9 +437,11 @@ async function selectItem(id) {
     const detail = await requestJson(`/api/applications/${encodeURIComponent(id)}`);
     if (isCurrent()) {
       const current = state.items.find((entry) => entry.id === id);
-      const merged = { ...current, ...detail, isRead: current?.isRead ?? detail.isRead };
-      state.items = state.items.map((entry) => (entry.id === id ? merged : entry));
-      renderDetail(decisionFieldsBeforeRequest);
+      if (!isOlderApplicationSnapshot(detail, current)) {
+        const merged = { ...current, ...detail, isRead: current?.isRead ?? detail.isRead };
+        state.items = state.items.map((entry) => (entry.id === id ? merged : entry));
+        renderDetail(decisionFieldsBeforeRequest);
+      }
     }
   } catch (error) {
     if (isCurrent()) toast(`Details konnten nicht geladen werden: ${error.message}`);
