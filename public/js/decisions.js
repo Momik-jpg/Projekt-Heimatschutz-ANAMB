@@ -138,9 +138,16 @@ async function patchSelectedApplication(changes, message) {
   }
   if (sessionAtSave !== decisionSession) return;
   clearAcceptedDecisionFields(applicationId, changes, updated, decisionFieldsAtSave);
-  rememberConfirmedDecision(applicationId, changes, updated);
   const refreshDetails = state.selectedId === applicationId;
   const previous = state.items.find((item) => item.id === applicationId);
+  if (Date.parse(updated.updatedAt) < Date.parse(previous?.updatedAt)) {
+    // A later server snapshot is already visible. Keep it without treating
+    // this response as a newer confirmed write for other in-flight reads.
+    if (refreshDetails) renderDetail(decisionFieldsAtSave);
+    toast(refreshDetails ? `${message} Neuerer Fallstand bleibt sichtbar.` : `Fall ${applicationId}: ${message}`);
+    return;
+  }
+  rememberConfirmedDecision(applicationId, changes, updated);
   const decisionFieldsBeforeRequest = previous && openedAtSave !== latestDetailRequest
     ? savedDecisionValues(previous)
     : decisionFieldsAtSave;

@@ -286,3 +286,31 @@ test("Speichersteuerung folgt dem ausgewählten Fall und ignoriert alte Abschlü
   assert.equal(context.el.clearBtn.disabled, false);
   assert.equal(context.el.decisionPending.textContent, "");
 });
+
+test("eine ältere Speicherantwort setzt neuere Falldaten nicht auf den alten Stand zurück", async () => {
+  const { context, pending } = createHarness();
+  const opened = context.selectItem("A");
+  pending[0].resolve({
+    id: "A", workflowStatus: "new", note: "Vorher", description: "Alte Publikation",
+    updatedAt: "2026-06-25T10:00:00.000Z"
+  });
+  await opened;
+  context.el.fNote.value = "Erste Entscheidung";
+  const save = context.patchSelectedApplication({ note: "Erste Entscheidung" }, "Gespeichert");
+
+  const refresh = context.loadApplications();
+  pending[2].resolve({ items: [{
+    id: "A", workflowStatus: "new", note: "Neuere Entscheidung", description: "Berichtigte Publikation",
+    updatedAt: "2026-06-25T10:03:00.000Z"
+  }] });
+  await refresh;
+  pending[1].resolve({
+    id: "A", workflowStatus: "new", note: "Erste Entscheidung", description: "Alte Publikation",
+    updatedAt: "2026-06-25T10:02:00.000Z"
+  });
+  await save;
+
+  assert.equal(context.state.items[0].description, "Berichtigte Publikation");
+  assert.equal(context.state.items[0].note, "Neuere Entscheidung");
+  assert.equal(context.el.fNote.value, "Neuere Entscheidung");
+});

@@ -104,3 +104,62 @@ test("eine verspätete Arbeitsliste kann einen bestätigten Speicherstand nicht 
   await expect(page.locator("#fProject")).toHaveText("Aktualisierte Projektbeschreibung");
   await expect(note).toHaveValue("Bestätigte neue Notiz");
 });
+
+test("eine verzögerte Speicherbestätigung bewahrt den neueren synchronisierten Fallstand", async ({ page }) => {
+  await page.route(/^https:\/\//, (route) => route.abort());
+  await page.clock.setFixedTime(new Date("2026-06-25T12:00:00Z"));
+  const initial = {
+    id: "UPDATED-FIXTURE",
+    municipality: "Aarau",
+    description: "Ursprüngliche Projektbeschreibung",
+    publicationDate: "2026-06-23",
+    workflowStatus: "new",
+    note: "Alte Notiz",
+    assignee: "Team",
+    isRead: true,
+    updatedAt: "2026-06-25T10:00:00.000Z"
+  };
+  const newer = {
+    ...initial,
+    note: "Neuere Entscheidung",
+    description: "Berichtigte Projektbeschreibung",
+    updatedAt: "2026-06-25T10:03:00.000Z"
+  };
+  let synchronized = false;
+  const writing = Promise.withResolvers();
+  const releaseWrite = Promise.withResolvers();
+  await page.route("**/api/applications", (route) => route.fulfill({ json: { items: [synchronized ? newer : initial] } }));
+  await page.route("**/api/applications/UPDATED-FIXTURE", async (route) => {
+    if (route.request().method() !== "PATCH") return route.fulfill({ json: synchronized ? newer : initial });
+    const changes = route.request().postDataJSON();
+    writing.resolve();
+    await releaseWrite.promise;
+    return route.fulfill({ json: { ...initial, ...changes, updatedAt: "2026-06-25T10:02:00.000Z" } });
+  });
+  await page.route("**/api/applications/UPDATED-FIXTURE/comments", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/sync", (route) => {
+    synchronized = true;
+    return route.fulfill({ json: {} });
+  });
+
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  await page.getByRole("button", { name: /Fall UPDATED-FIXTURE.*öffnen/ }).click();
+  const note = page.getByRole("textbox", { name: "Interne Notiz" });
+  const project = page.locator("#fProject");
+  await expect(note).toHaveValue("Alte Notiz");
+  try {
+    await note.fill("Erste Entscheidung");
+    await page.locator("#saveBtn").click();
+    await writing.promise;
+    await page.locator("#syncBtn").click();
+    await expect(project).toHaveText("Berichtigte Projektbeschreibung");
+  } finally {
+    releaseWrite.resolve();
+  }
+  await expect(page.locator("#toast")).toContainText("Neuerer Fallstand bleibt sichtbar");
+  await expect(project).toHaveText("Berichtigte Projektbeschreibung");
+  await expect(note).toHaveValue("Neuere Entscheidung");
+});
