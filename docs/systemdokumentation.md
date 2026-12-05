@@ -377,7 +377,7 @@ Die automatisierten Tests decken unter anderem ab:
 - AGIS-Layer und Kontextzonen
 - automatische Synchronisation
 
-Der aktuelle Stand des Prüfprotokolls steht in [prüfprotokoll.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/prüfprotokoll.md).
+Der aktuelle Stand des Prüfprotokolls steht in [pruefprotokoll.md](pruefprotokoll.md).
 
 ## Bekannte Grenzen
 

@@ -159,7 +159,7 @@ Die Anwendung ist im internen Pilot einsatzbereit. Was für die volle kantonale 
 
 ## Verwandte Dokumente
 
-- [README.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/README.md)
-- [benutzerhandbuch.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/benutzerhandbuch.md)
-- [systemdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/systemdokumentation.md)
-- [prüfprotokoll.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/prüfprotokoll.md)
+- [README.md](../README.md)
+- [benutzerhandbuch.md](benutzerhandbuch.md)
+- [systemdokumentation.md](systemdokumentation.md)
+- [pruefprotokoll.md](pruefprotokoll.md)

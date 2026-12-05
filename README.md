@@ -232,12 +232,12 @@ GitHub Advanced Security in den Repository-Einstellungen aktiviert und
 
 ## Dokumentation
 
-- [docs/abschlussdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/abschlussdokumentation.md): finale Übersicht mit Screenshots
-- [docs/benutzerhandbuch.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/benutzerhandbuch.md): Bedienung für Team und Master
-- [docs/systemdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/systemdokumentation.md): Architektur, Quellen und API
-- [docs/prüfprotokoll.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/prüfprotokoll.md): aktueller Test- und Prüfstand
-- [docs/datenimport-kurzanleitung.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/datenimport-kurzanleitung.md): Kurzablauf für JSON-Importe
-- [docs/release-checkliste.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/release-checkliste.md): letzte Punkte vor dem Livegang
+- [docs/abschlussdokumentation.md](docs/abschlussdokumentation.md): finale Übersicht mit Screenshots
+- [docs/benutzerhandbuch.md](docs/benutzerhandbuch.md): Bedienung für Team und Master
+- [docs/systemdokumentation.md](docs/systemdokumentation.md): Architektur, Quellen und API
+- [docs/pruefprotokoll.md](docs/pruefprotokoll.md): aktueller Test- und Prüfstand
+- [Datenimport im Benutzerhandbuch](docs/benutzerhandbuch.md#datenimport): Kurzablauf für JSON-Importe
+- [docs/release-checkliste.md](docs/release-checkliste.md): letzte Punkte vor dem Livegang
 
 ## Projektstruktur
 
