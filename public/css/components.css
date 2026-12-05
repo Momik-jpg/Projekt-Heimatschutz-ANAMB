@@ -306,7 +306,7 @@ th[aria-sort="descending"] .sort-ind { transform: rotate(180deg); }
 .source-evidence-facts dt {
   font-size: 0.65rem;
   font-weight: 700;
-  color: var(--ink-400);
+  color: var(--ink-600);
   text-transform: uppercase;
   letter-spacing: 0;
 }
