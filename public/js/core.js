@@ -153,7 +153,6 @@ function collectElements() {
     resetFilters: $("#resetFilters"),
     tbody: $("#tbody"),
     detailHelper: $("#detailHelper"),
-    detailFilterNotice: $("#detailFilterNotice"),
     detailStatusBadge: $("#detailStatusBadge"),
     detailEmpty: $("#detailEmpty"),
     detailBody: $("#detailBody"),
