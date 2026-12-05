@@ -243,23 +243,6 @@ function renderTimeline(item) {
     .join("");
 }
 
-function renderComments() {
-  el.commentCount.textContent = String(state.comments.length);
-  if (!state.comments.length) {
-    el.commentsList.innerHTML = `<p class="src-meta">Noch keine Team-Kommentare.</p>`;
-    return;
-  }
-  el.commentsList.innerHTML = state.comments
-    .map((comment) => {
-      const own = comment.userId === state.currentUser?.id ? " own" : "";
-      return `<div class="comment${own}">
-        <div class="comment-meta"><span><strong>${escapeHtml(comment.userDisplayName || "Team")}</strong><span class="role">${escapeHtml(comment.userRole || "")}</span></span><time>${escapeHtml(formatDateTime(comment.createdAt))}</time></div>
-        <p>${escapeHtml(comment.message)}</p>
-      </div>`;
-    })
-    .join("");
-}
-
 function evidenceSourceLabel(sourceKind) {
   if (sourceKind === "amtsblatt") return "Amtsblatt";
   if (sourceKind === "municipality") return "Gemeindequelle";
@@ -366,7 +349,10 @@ function preferredMunicipalitySourceLink(item) {
   return { url: "", label: "Gemeindequelle öffnen", name: "" };
 }
 
-function renderDetail() {
+const decisionFields = ["fWorkflow", "fAssignee", "fNote"];
+
+function renderDetail(decisionFieldsBeforeRequest = null) {
+  renderApplicationCommentDraft();
   const item = state.items.find((entry) => entry.id === state.selectedId) ?? null;
   if (!item) {
     el.detailEmpty.classList.remove("hidden");
@@ -419,44 +405,43 @@ function renderDetail() {
   el.srcMeta.textContent = `Quelle: ${item.source || "Quelle ohne Namen"}${item.sourceReference ? ` · ${item.sourceReference}` : ""}`;
   renderAiMeta(item);
   renderSourceEvidence(item);
-  el.fWorkflow.value = item.workflowStatus in WORKFLOW ? item.workflowStatus : "new";
-  el.fAssignee.value = item.assignee || "";
-  el.fNote.value = item.note || "";
+  const savedValues = {
+    fWorkflow: item.workflowStatus in WORKFLOW ? item.workflowStatus : "new",
+    fAssignee: item.assignee || "",
+    fNote: item.note || ""
+  };
+  for (const field of decisionFields) {
+    if (!decisionFieldsBeforeRequest || el[field].value === decisionFieldsBeforeRequest[field]) {
+      el[field].value = savedValues[field];
+    }
+  }
   renderTimeline(item);
   updateMap(item);
 }
 
-async function loadComments(applicationId) {
-  if (!applicationId) return;
-  el.commentsList.innerHTML = `<p class="src-meta">Team-Kommentare werden geladen.</p>`;
-  try {
-    const payload = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}/comments`);
-    if (state.selectedId !== applicationId) return;
-    state.comments = payload.items ?? [];
-    renderComments();
-  } catch (error) {
-    el.commentsList.innerHTML = `<p class="src-meta">${escapeHtml(error.message)}</p>`;
-  }
-}
+let latestDetailRequest = 0;
 
 async function selectItem(id) {
+  const request = ++latestDetailRequest;
+  const isCurrent = () => request === latestDetailRequest && state.selectedId === id;
   state.selectedId = id;
   const item = state.items.find((entry) => entry.id === id);
   const wasUnread = item && !item.isRead;
   if (wasUnread) item.isRead = true;
   renderTable();
   renderDetail();
+  const decisionFieldsBeforeRequest = Object.fromEntries(decisionFields.map((field) => [field, el[field].value]));
   loadComments(id);
   try {
     const detail = await requestJson(`/api/applications/${encodeURIComponent(id)}`);
-    if (state.selectedId === id) {
+    if (isCurrent()) {
       const current = state.items.find((entry) => entry.id === id);
       const merged = { ...current, ...detail, isRead: current?.isRead ?? detail.isRead };
       state.items = state.items.map((entry) => (entry.id === id ? merged : entry));
-      renderDetail();
+      renderDetail(decisionFieldsBeforeRequest);
     }
   } catch (error) {
-    toast(`Details konnten nicht geladen werden: ${error.message}`);
+    if (isCurrent()) toast(`Details konnten nicht geladen werden: ${error.message}`);
   }
   if (wasUnread) {
     try {
