@@ -210,3 +210,48 @@ test("die Abmeldung leert den Entwurf und verhindert späte Übernahmen", async 
   assert.equal(context.el.fNote.value, "Nach neuer Anmeldung");
   assert.deepEqual(messages, []);
 });
+
+test("ein vor dem Speichern gestarteter Listenabruf behält bestätigte Änderungen", async () => {
+  const { context, pending } = createHarness();
+  const openA = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Vorher", assignee: "Team alt" });
+  await openA;
+
+  const refresh = context.loadApplications();
+  context.el.fNote.value = "Gerade gespeichert";
+  const save = context.patchSelectedApplication({ note: "Gerade gespeichert" }, "Gespeichert");
+  pending[2].resolve({ id: "A", note: "Gerade gespeichert", assignee: "Team alt" });
+  await save;
+
+  pending[1].resolve({ items: [{ id: "A", note: "Vorher", assignee: "Anderes Team" }] });
+  await refresh;
+  assert.equal(context.state.items[0].note, "Gerade gespeichert");
+  assert.equal(context.state.items[0].assignee, "Anderes Team");
+
+  const nextRefresh = context.loadApplications();
+  pending[3].resolve({ items: [{ id: "A", note: "Danach serverseitig geändert" }] });
+  await nextRefresh;
+  assert.equal(context.state.items[0].note, "Danach serverseitig geändert");
+});
+
+test("eine verspätete Arbeitsliste überschreibt keine neuere Liste", async () => {
+  const { context, pending } = createHarness();
+  const old = context.loadApplications();
+  const newer = context.loadApplications();
+  pending[1].resolve({ items: [{ id: "B", note: "Aktuelle Liste" }] });
+  await newer;
+  pending[0].resolve({ items: [{ id: "A", note: "Veraltete Liste" }] });
+  await old;
+  assert.equal(context.state.items[0].id, "B");
+});
+
+test("eine Listenanfrage aus einer abgemeldeten Sitzung wird verworfen", async () => {
+  const { context, pending } = createHarness();
+  const old = context.loadApplications();
+  context.resetApplicationDecisionDrafts();
+  context.state.items = [];
+
+  pending[0].resolve({ items: [{ id: "A", note: "Alte Sitzung" }] });
+  assert.equal(await old, null);
+  assert.equal(context.state.items.length, 0);
+});

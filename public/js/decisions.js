@@ -9,6 +9,9 @@ function savedDecisionValues(item) {
 // Keep per-case decisions in memory only. They are not comments or persisted changes.
 const caseDecisionDrafts = new Map();
 const pendingDecisionWrites = new Map();
+const lastDecisionFieldWrite = new Map();
+const decisionFieldNames = { fWorkflow: "workflowStatus", fAssignee: "assignee", fNote: "note" };
+let decisionRevision = 0;
 let displayedDecision = null;
 let decisionSession = 0;
 
@@ -35,6 +38,8 @@ function resetApplicationDecisionDrafts() {
   latestDetailRequest++;
   caseDecisionDrafts.clear();
   pendingDecisionWrites.clear();
+  lastDecisionFieldWrite.clear();
+  decisionRevision = 0;
   displayedDecision = null;
   el.fNote.value = "";
   el.fAssignee.value = "";
@@ -44,13 +49,46 @@ function resetApplicationDecisionDrafts() {
 function clearAcceptedDecisionFields(id, changes, updated, fieldsAtSave) {
   const draft = caseDecisionDrafts.get(id);
   if (!draft) return;
-  const fieldNames = { fWorkflow: "workflowStatus", fAssignee: "assignee", fNote: "note" };
-  for (const [field, key] of Object.entries(fieldNames)) {
+  for (const [field, key] of Object.entries(decisionFieldNames)) {
     if (Object.hasOwn(changes, key) && Object.hasOwn(updated, key) && draft[field] === fieldsAtSave[field]) {
       delete draft[field];
     }
   }
   if (!Object.keys(draft).length) caseDecisionDrafts.delete(id);
+}
+
+function decisionListReadStamp() {
+  return { session: decisionSession, revision: decisionRevision };
+}
+
+function reconcileDecisionList(items, stamp) {
+  if (stamp.session !== decisionSession) return null;
+  if (stamp.revision === decisionRevision) return items;
+
+  const currentById = new Map(state.items.map((item) => [item.id, item]));
+  return items.map((item) => {
+    const writes = lastDecisionFieldWrite.get(item.id);
+    const current = currentById.get(item.id);
+    if (!writes || !current) return item;
+    const confirmed = {};
+    for (const [key, revision] of writes) {
+      if (revision > stamp.revision) confirmed[key] = current[key];
+    }
+    // Preserve only fields confirmed by a PATCH that finished during this read.
+    // A list started after that PATCH still accepts all newer server values.
+    return { ...item, ...confirmed };
+  });
+}
+
+function rememberConfirmedDecision(id, changes, updated) {
+  const fields = Object.values(decisionFieldNames).filter((key) =>
+    Object.hasOwn(changes, key) && Object.hasOwn(updated, key));
+  if (!fields.length) return;
+
+  const revision = ++decisionRevision;
+  const writes = lastDecisionFieldWrite.get(id) ?? new Map();
+  for (const key of fields) writes.set(key, revision);
+  lastDecisionFieldWrite.set(id, writes);
 }
 
 async function patchSelectedApplication(changes, message) {
@@ -84,6 +122,7 @@ async function patchSelectedApplication(changes, message) {
   }
   if (sessionAtSave !== decisionSession) return;
   clearAcceptedDecisionFields(applicationId, changes, updated, decisionFieldsAtSave);
+  rememberConfirmedDecision(applicationId, changes, updated);
   const refreshDetails = state.selectedId === applicationId;
   const previous = state.items.find((item) => item.id === applicationId);
   const decisionFieldsBeforeRequest = previous && openedAtSave !== latestDetailRequest

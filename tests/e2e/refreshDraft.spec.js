@@ -50,3 +50,57 @@ test("Beim Synchronisieren bleibt eine ungespeicherte Notiz erhalten", async ({ 
   await expect(assignee).toHaveValue("Team nach dem Sync");
   await expect(note).toHaveValue("Mein fortgesetzter Entwurf");
 });
+
+test("eine verspätete Arbeitsliste kann einen bestätigten Speicherstand nicht zurücksetzen", async ({ page }) => {
+  await page.route(/^https:\/\//, (route) => route.abort());
+  await page.clock.setFixedTime(new Date("2026-06-25T12:00:00Z"));
+  const initial = {
+    id: "SAVED-FIXTURE",
+    municipality: "Aarau",
+    description: "Synthetisches Baugesuch",
+    publicationDate: "2026-06-23",
+    workflowStatus: "new",
+    note: "Alte Servernotiz",
+    assignee: "Team",
+    isRead: true
+  };
+  let refreshed = false;
+  const requested = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route("**/api/applications", async (route) => {
+    if (!refreshed) return route.fulfill({ json: { items: [initial] } });
+    requested.resolve();
+    await release.promise;
+    return route.fulfill({ json: { items: [{ ...initial, description: "Aktualisierte Projektbeschreibung" }] } });
+  });
+  await page.route("**/api/applications/SAVED-FIXTURE", async (route) => {
+    const value = route.request().method() === "PATCH" ? route.request().postDataJSON() : {};
+    return route.fulfill({ json: { ...initial, ...value } });
+  });
+  await page.route("**/api/applications/SAVED-FIXTURE/comments", (route) => route.fulfill({ json: { items: [] } }));
+  await page.route("**/api/sync", (route) => {
+    refreshed = true;
+    return route.fulfill({ json: {} });
+  });
+
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  await page.getByRole("button", { name: /Fall SAVED-FIXTURE.*öffnen/ }).click();
+  const note = page.getByRole("textbox", { name: "Interne Notiz" });
+  await expect(note).toHaveValue("Alte Servernotiz");
+
+  try {
+    await page.locator("#syncBtn").click();
+    await requested.promise;
+    await note.fill("Bestätigte neue Notiz");
+    await page.locator("#saveBtn").click();
+    await expect(page.getByText("Entscheidung gespeichert.", { exact: true })).toBeVisible();
+  } finally {
+    release.resolve();
+  }
+
+  await expect(page.locator("#fProject")).toHaveText("Aktualisierte Projektbeschreibung");
+  await expect(note).toHaveValue("Bestätigte neue Notiz");
+});

@@ -671,10 +671,18 @@ async function loadDashboard() {
   state.sourceSummary = state.dashboard.municipalitySourcesSummary ?? state.sourceSummary;
 }
 
+let latestApplicationsRequest = 0;
+
 async function loadApplications() {
+  const request = ++latestApplicationsRequest;
+  const stamp = decisionListReadStamp();
   const payload = await requestJson("/api/applications");
+  if (request !== latestApplicationsRequest) return null;
+  const items = reconcileDecisionList(payload.items ?? [], stamp);
+  if (!items) return null;
+
   const previous = state.items.find((item) => item.id === state.selectedId);
-  state.items = payload.items ?? [];
+  state.items = items;
   if (state.selectedId && !state.items.some((item) => item.id === state.selectedId)) {
     rememberCurrentCaseDecision();
     state.selectedId = null;
@@ -715,6 +723,7 @@ async function loadAdminData() {
 
 async function refreshAll() {
   const [, previous] = await Promise.all([loadDashboard(), loadApplications()]);
+  if (!previous) return;
   await loadAdminData();
   // A refreshed list must not overwrite a local edit or redraw a different
   // case that was opened or saved while the administration data was loading.
