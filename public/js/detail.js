@@ -666,7 +666,10 @@ function renderAll({ refreshDetails = true, decisionFieldsBeforeRequest = null }
 }
 
 async function loadDashboard() {
-  state.dashboard = await requestJson("/api/dashboard");
+  const stamp = sessionReadStamp();
+  const dashboard = await requestJson("/api/dashboard");
+  if (!isCurrentSession(stamp)) return;
+  state.dashboard = dashboard;
   state.syncStatus = state.dashboard.syncStatus ?? null;
   state.sourceSummary = state.dashboard.municipalitySourcesSummary ?? state.sourceSummary;
 }
@@ -702,6 +705,7 @@ async function loadAdminData() {
     state.adminUsers = [];
     return;
   }
+  const stamp = sessionReadStamp();
   try {
     const [sources, keys, users, syncSettings] = await Promise.all([
       requestJson("/api/admin/municipality-sources"),
@@ -709,6 +713,7 @@ async function loadAdminData() {
       requestJson("/api/admin/users"),
       requestJson("/api/admin/sync-settings")
     ]);
+    if (!isCurrentSession(stamp)) return;
     state.municipalitySources = sources.items ?? [];
     state.sourceCatalog = sources.catalogItems ?? [];
     state.sourceReport = sources.report ?? null;
@@ -717,14 +722,16 @@ async function loadAdminData() {
     state.adminUsers = users.items ?? [];
     state.syncStatus = syncSettings.syncStatus ?? state.syncStatus;
   } catch (error) {
-    toast(error.message);
+    if (isCurrentSession(stamp)) toast(error.message);
   }
 }
 
 async function refreshAll() {
+  const stamp = sessionReadStamp();
   const [, previous] = await Promise.all([loadDashboard(), loadApplications()]);
-  if (!previous) return;
+  if (!previous || !isCurrentSession(stamp)) return;
   await loadAdminData();
+  if (!isCurrentSession(stamp)) return;
   // A refreshed list must not overwrite a local edit or redraw a different
   // case that was opened or saved while the administration data was loading.
   const refreshDetails = previous.selectedId === state.selectedId && previous.detailRequest === latestDetailRequest;
