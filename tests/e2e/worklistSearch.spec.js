@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+
+test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ page }) => {
+  const published = new Date().toISOString().slice(0, 10);
+  await page.route("**/api/applications", (route) => route.fulfill({
+    json: {
+      items: [
+        { id: "demo-101", municipality: "Würenlos", address: "Mühlestrasse 12", projectType: "Umbau" },
+        { id: "demo-102", municipality: "Baden", address: "Mühlestrasse 12", projectType: "Umbau" },
+        { id: "demo-103", municipality: "Würenlos", address: "Mühlestrasse 17", projectType: "Neubau" }
+      ].map((item) => ({
+        ...item, publicationDate: published, workflowStatus: "new", reconciliationStatus: "municipality-only"
+      }))
+    }
+  }));
+
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  const rows = page.locator("#tbody tr[data-id]");
+  await expect(rows).toHaveCount(3);
+
+  const search = page.locator("#fltSearch");
+  await search.fill("  12   WURENLOS ");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "demo-101");
+  await search.fill("Baden 17");
+  await expect(page.getByText("Keine Baugesuche gefunden")).toBeVisible();
+  await search.fill("");
+  await expect(rows).toHaveCount(3);
+});

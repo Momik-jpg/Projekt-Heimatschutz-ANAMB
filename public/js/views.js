@@ -116,17 +116,22 @@ function matchesTab(item) {
   return true;
 }
 
-function matchesFilters(item) {
+const municipalityCollator = new Intl.Collator("de-CH", { sensitivity: "base" });
+
+function worklistSearchText(text) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function matchesFilters(item, searchTerms) {
   if (state.selectedRegions.size > 0 && !state.selectedRegions.has(item.region)) return false;
   if (state.filters.municipality && item.municipality !== state.filters.municipality) return false;
   if (state.filters.protection && item.protectionStatus !== state.filters.protection) return false;
   if (state.filters.workflow && item.workflowStatus !== state.filters.workflow) return false;
-  const q = state.filters.search.toLowerCase();
-  if (!q) return true;
-  const hay = [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
+  if (!searchTerms.length) return true;
+  const searchable = worklistSearchText(
+    [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
+  );
+  return searchTerms.every((term) => searchable.includes(term));
 }
 
 function sortableValue(item, key) {
@@ -135,14 +140,17 @@ function sortableValue(item, key) {
 }
 
 function visibleItems(referenceDate = new Date()) {
+  const searchTerms = worklistSearchText(state.filters.search).split(/\s+/).filter(Boolean);
   return activeItems(referenceDate)
-    .filter((item) => matchesTab(item) && matchesFilters(item))
+    .filter((item) => matchesTab(item) && matchesFilters(item, searchTerms))
     .slice()
     .sort((a, b) => {
       const av = sortableValue(a, state.sortKey);
       const bv = sortableValue(b, state.sortKey);
-      if (av < bv) return -1 * state.sortDir;
-      if (av > bv) return 1 * state.sortDir;
+      const order = state.sortKey === "municipality"
+        ? municipalityCollator.compare(av, bv)
+        : av < bv ? -1 : av > bv ? 1 : 0;
+      if (order) return order * state.sortDir;
       return String(a.id).localeCompare(String(b.id));
     });
 }
