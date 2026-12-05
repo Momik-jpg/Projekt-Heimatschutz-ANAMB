@@ -67,3 +67,16 @@ test("cleanImportedAddress: Entities, alternative Abbruchphrase, Trailing-Zeiche
   assert.equal(cleanImportedAddress("Seestrasse 9 Einsprachen sind schriftlich einzureichen"), "Seestrasse 9");
   assert.equal(cleanImportedAddress("Bergweg 3 ,;:"), "Bergweg 3");
 });
+
+test("belegtes Publikationsdatum bleibt vor und nach Beginn der Auflage erhalten", () => {
+  for (const end of ["05.01.2027", "21.01.2027"]) {
+    for (const day of ["05", "07"]) {
+      assert.deepEqual(normalizeImportedDates({
+        publicationDate: "2026-12-05",
+        deadlineDate: "",
+        text: `Öffentliche Auflage vom 07.12.2026 bis ${end}`,
+        referenceDate: new Date(`2026-12-${day}T12:00:00.000Z`)
+      }), { publicationDate: "2026-12-05", deadlineDate: `2027-01-${end.slice(0, 2)}` });
+    }
+  }
+});

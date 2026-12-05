@@ -67,6 +67,18 @@ export function extractPublicationDateRange(value) {
     : { publicationDate: "", deadlineDate: "" };
 }
 
+export function extractExplicitPublicationDate(value) {
+  const text = String(value ?? "").replace(/\s+/g, " ");
+  const labelledDate = new RegExp(
+    `\\b(?:publikationsdatum|datum der publikation|publiziert(?:\\s+am)?|veröffentlicht(?:\\s+am)?)\\s*[:–-]?\\s*(20\\d{2}-\\d{2}-\\d{2}|${datePartPattern})`,
+    "gi"
+  );
+  const dates = new Set(
+    [...text.matchAll(labelledDate)].map((match) => normalizeDatePart(match[1])).filter(Boolean)
+  );
+  return dates.size === 1 ? [...dates][0] : "";
+}
+
 function localDateOnly(value) {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -79,9 +91,16 @@ function localDateOnly(value) {
 
 export function normalizeImportedDates({ publicationDate, deadlineDate, text, referenceDate = new Date() } = {}) {
   const range = extractPublicationDateRange(text);
-  let normalizedPublication = range.publicationDate || normalizeDatePart(publicationDate);
+  const declared = normalizeDatePart(publicationDate);
+  const explicit = extractExplicitPublicationDate(text);
   const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
   const today = localDateOnly(referenceDate);
+  // Older imports may have copied the end of the range into both fields.
+  const declaredIsRangeEnd = Boolean(range.publicationDate && declared === range.deadlineDate &&
+    declared !== range.publicationDate);
+  const plausibleDeclared = declared && !declaredIsRangeEnd &&
+    (!today || declared <= today) && (!normalizedDeadline || declared <= normalizedDeadline);
+  let normalizedPublication = explicit || (plausibleDeclared ? declared : range.publicationDate || declared);
 
   if (today && normalizedPublication > today) normalizedPublication = "";
   return { publicationDate: normalizedPublication, deadlineDate: normalizedDeadline };
