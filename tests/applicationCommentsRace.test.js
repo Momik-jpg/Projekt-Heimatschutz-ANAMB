@@ -88,3 +88,55 @@ test("Speicherantwort von A löscht den aktuellen Entwurf von B nicht", async ()
   harness.renderApplicationCommentDraft();
   assert.equal(harness.el.commentInput.value, "");
 });
+
+test("B kann speichern, während A noch speichert; nur der eigene Knopf bleibt gesperrt", async () => {
+  const { harness, pending } = createHarness();
+  harness.el.commentInput.value = "Kommentar A";
+  const savingA = harness.submitApplicationComment();
+  assert.equal(harness.el.commentSubmit.disabled, true);
+  assert.equal(pending.length, 1);
+  await harness.submitApplicationComment();
+  assert.equal(pending.length, 1, "never duplicate the same pending submit");
+
+  harness.state.selectedId = "B";
+  harness.renderApplicationCommentDraft();
+  assert.equal(harness.el.commentSubmit.disabled, false);
+  harness.el.commentInput.value = "Kommentar B";
+  const savingB = harness.submitApplicationComment();
+  assert.equal(harness.el.commentSubmit.disabled, true);
+  assert.match(pending[1].url, /\/B\/comments$/);
+  assert.equal(pending[1].options.body.message, "Kommentar B");
+
+  pending[0].resolve({});
+  await savingA;
+  assert.equal(harness.el.commentInput.value, "Kommentar B");
+  assert.equal(harness.el.commentSubmit.disabled, true, "A must not enable B's pending button");
+
+  pending[1].resolve({});
+  await new Promise(setImmediate);
+  pending[2].resolve({ items: [] });
+  await savingB;
+  assert.equal(harness.el.commentInput.value, "");
+  assert.equal(harness.el.commentSubmit.disabled, false);
+});
+
+test("eine verspätete Antwort kann nach der Abmeldung keine neue Speicherung freigeben", async () => {
+  const { harness, pending } = createHarness();
+  harness.el.commentInput.value = "Alter Entwurf";
+  const old = harness.submitApplicationComment();
+  harness.resetApplicationComments();
+  assert.equal(harness.el.commentSubmit.disabled, false);
+
+  harness.el.commentInput.value = "Neuer Entwurf";
+  const recent = harness.submitApplicationComment();
+  pending[0].resolve({});
+  await old;
+  assert.equal(harness.el.commentInput.value, "Neuer Entwurf");
+  assert.equal(harness.el.commentSubmit.disabled, true);
+
+  pending[1].resolve({});
+  await new Promise(setImmediate);
+  pending[2].resolve({ items: [] });
+  await recent;
+  assert.equal(harness.el.commentSubmit.disabled, false);
+});
