@@ -135,3 +135,29 @@ test("Verwaltung: Konten-Liste bietet Sperren und Löschen", async ({ page }) =>
   await expect(page.locator(".modal-msg")).toContainText("sperren");
   await page.locator('[data-modal="cancel"]').click();
 });
+
+test("Team-Austausch: jeder Fall behält seinen eigenen Kommentarentwurf", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+  await page.route("**/api/agis/features**", (route) => route.abort());
+  await page.route("**/api/applications/*/comments", (route) => route.fulfill({ json: { items: [] } }));
+
+  const openButtons = page.locator("[data-open-application]");
+  const firstId = await openButtons.first().getAttribute("data-open-application");
+  const secondId = await openButtons.nth(1).getAttribute("data-open-application");
+  expect(firstId).not.toBe(secondId);
+  const first = page.locator(`[data-open-application="${firstId}"]`);
+  const second = page.locator(`[data-open-application="${secondId}"]`);
+  const comment = page.getByRole("textbox", { name: "Kommentar zum ausgewählten Baugesuch" });
+
+  await first.click();
+  await page.locator(".team summary").click();
+  await comment.fill("Entwurf für das erste Baugesuch");
+  await second.click();
+  await expect(comment).toHaveValue("");
+  await comment.fill("Entwurf für das zweite Baugesuch");
+  await first.click();
+  await expect(comment).toHaveValue("Entwurf für das erste Baugesuch");
+  await second.click();
+  await expect(comment).toHaveValue("Entwurf für das zweite Baugesuch");
+});

@@ -2,6 +2,7 @@ function showLoggedOut() {
   state.currentUser = null;
   state.items = [];
   state.selectedId = null;
+  resetApplicationComments();
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.loginTotpField?.classList.add("hidden");
