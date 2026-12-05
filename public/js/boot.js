@@ -167,6 +167,7 @@ function wireEvents() {
 
   $$(".tab").forEach((button) => {
     button.addEventListener("click", () => {
+      rememberCurrentCaseDecision();
       state.activeTab = button.dataset.tab;
       state.showOlder = false;
       $$(".tab").forEach((entry) => {

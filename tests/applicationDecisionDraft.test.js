@@ -122,3 +122,90 @@ test("ein verspätetes Speichern am ersten Fall berührt die Felder des nächste
   assert.equal(context.state.items[0].note, "Gesendet A");
   assert.equal(context.el.fNote.value, "Entwurf B");
 });
+
+test("lokale Entscheidungsfelder bleiben beim Wechsel zwischen zwei Fällen getrennt", async () => {
+  const { context, pending } = createHarness();
+  const openA = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Gespeichert A", assignee: "Team A" });
+  await openA;
+  context.el.fNote.value = "Entwurf A";
+
+  const openB = context.selectItem("B");
+  pending[1].resolve({ id: "B", note: "Gespeichert B", assignee: "Team B" });
+  await openB;
+  context.el.fNote.value = "Entwurf B";
+
+  const reopenA = context.selectItem("A");
+  assert.equal(context.el.fNote.value, "Entwurf A");
+  pending[2].resolve({ id: "A", note: "Neue Servernotiz A", assignee: "Neues Team A" });
+  await reopenA;
+  assert.equal(context.el.fNote.value, "Entwurf A");
+  assert.equal(context.el.fAssignee.value, "Neues Team A");
+
+  const reopenB = context.selectItem("B");
+  pending[3].resolve({ id: "B", note: "Gespeichert B", assignee: "Team B" });
+  await reopenB;
+  assert.equal(context.el.fNote.value, "Entwurf B");
+});
+
+test("spätes Speichern löscht nicht den neueren Entwurf eines inzwischen verlassenen Falls", async () => {
+  const { context, pending } = createHarness();
+  const openA = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Alter Stand" });
+  await openA;
+  context.el.fNote.value = "Gesendet";
+  const save = context.patchSelectedApplication({ note: "Gesendet" }, "Gespeichert");
+  context.el.fNote.value = "Spätere Notiz";
+  const openB = context.selectItem("B");
+  pending[2].resolve({ id: "B", note: "Server B" });
+  await openB;
+  pending[1].resolve({ id: "A", note: "Gesendet" });
+  await save;
+
+  const reopen = context.selectItem("A");
+  pending[3].resolve({ id: "A", note: "Gesendet" });
+  await reopen;
+  assert.equal(context.el.fNote.value, "Spätere Notiz");
+});
+
+test("ein Entwurf kann während des Speicherns auch zum alten Wert zurückkehren", async () => {
+  const { context, pending } = createHarness();
+  const openA = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Alter Stand" });
+  await openA;
+  context.el.fNote.value = "Vorgemerkte Änderung";
+  const save = context.patchSelectedApplication({ note: "Vorgemerkte Änderung" }, "Gespeichert");
+  context.el.fNote.value = "Alter Stand";
+
+  const openB = context.selectItem("B");
+  pending[2].resolve({ id: "B" });
+  await openB;
+  pending[1].resolve({ id: "A", note: "Vorgemerkte Änderung" });
+  await save;
+
+  const reopen = context.selectItem("A");
+  pending[3].resolve({ id: "A", note: "Vorgemerkte Änderung" });
+  await reopen;
+  assert.equal(context.el.fNote.value, "Alter Stand");
+});
+
+test("die Abmeldung leert den Entwurf und verhindert späte Übernahmen", async () => {
+  const { context, pending, messages } = createHarness();
+  const first = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Gespeichert A" });
+  await first;
+  context.el.fNote.value = "Nicht übernehmen";
+  const save = context.patchSelectedApplication({ note: "Nicht übernehmen" }, "Gespeichert");
+  await Promise.resolve();
+  context.resetApplicationDecisionDrafts();
+  context.state.selectedId = null;
+  assert.equal(context.el.fNote.value, "");
+
+  const nextLogin = context.selectItem("A");
+  pending[2].resolve({ id: "A", note: "Nach neuer Anmeldung" });
+  await nextLogin;
+  pending[1].resolve({ id: "A", note: "Nicht übernehmen" });
+  await save;
+  assert.equal(context.el.fNote.value, "Nach neuer Anmeldung");
+  assert.deepEqual(messages, []);
+});

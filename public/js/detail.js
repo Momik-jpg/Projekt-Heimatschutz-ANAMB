@@ -357,10 +357,54 @@ function savedDecisionValues(item) {
   };
 }
 
+// Keep per-case decisions in memory only. They are not comments or persisted changes.
+const caseDecisionDrafts = new Map();
+const pendingDecisionWrites = new Map();
+let displayedDecision = null;
+let decisionSession = 0;
+
+function rememberCurrentCaseDecision() {
+  if (!displayedDecision || displayedDecision.id !== state.selectedId) return;
+  const { id, saved } = displayedDecision;
+  const pending = pendingDecisionWrites.get(id);
+  const draft = Object.fromEntries(
+    Object.entries(saved)
+      .filter(([field, savedValue]) =>
+        el[field].value !== savedValue || (pending && el[field].value !== pending[field]))
+      .map(([field]) => [field, el[field].value])
+  );
+  if (Object.keys(draft).length) caseDecisionDrafts.set(id, draft);
+  else caseDecisionDrafts.delete(id);
+}
+
+function resetApplicationDecisionDrafts() {
+  decisionSession++;
+  latestDetailRequest++;
+  caseDecisionDrafts.clear();
+  pendingDecisionWrites.clear();
+  displayedDecision = null;
+  el.fNote.value = "";
+  el.fAssignee.value = "";
+  el.fWorkflow.value = "new";
+}
+
+function clearAcceptedDecisionFields(id, changes, updated, fieldsAtSave) {
+  const draft = caseDecisionDrafts.get(id);
+  if (!draft) return;
+  const fieldNames = { fWorkflow: "workflowStatus", fAssignee: "assignee", fNote: "note" };
+  for (const [field, key] of Object.entries(fieldNames)) {
+    if (Object.hasOwn(changes, key) && Object.hasOwn(updated, key) && draft[field] === fieldsAtSave[field]) {
+      delete draft[field];
+    }
+  }
+  if (!Object.keys(draft).length) caseDecisionDrafts.delete(id);
+}
+
 function renderDetail(decisionFieldsBeforeRequest = null) {
   renderApplicationCommentDraft();
   const item = state.items.find((entry) => entry.id === state.selectedId) ?? null;
   if (!item) {
+    displayedDecision = null;
     el.detailEmpty.classList.remove("hidden");
     el.detailBody.classList.add("hidden");
     el.detailStatusBadge.textContent = "Keine Auswahl";
@@ -411,11 +455,16 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
   el.srcMeta.textContent = `Quelle: ${item.source || "Quelle ohne Namen"}${item.sourceReference ? ` · ${item.sourceReference}` : ""}`;
   renderAiMeta(item);
   renderSourceEvidence(item);
-  for (const [field, savedValue] of Object.entries(savedDecisionValues(item))) {
-    if (!decisionFieldsBeforeRequest || el[field].value === decisionFieldsBeforeRequest[field]) {
+  const saved = savedDecisionValues(item);
+  const draft = caseDecisionDrafts.get(item.id);
+  for (const [field, savedValue] of Object.entries(saved)) {
+    if (!decisionFieldsBeforeRequest) {
+      el[field].value = draft?.[field] ?? savedValue;
+    } else if (el[field].value === decisionFieldsBeforeRequest[field]) {
       el[field].value = savedValue;
     }
   }
+  displayedDecision = { id: item.id, saved };
   renderTimeline(item);
   updateMap(item);
 }
@@ -426,6 +475,7 @@ async function selectItem(id) {
   const request = ++latestDetailRequest;
   const isCurrent = () => request === latestDetailRequest && state.selectedId === id;
   const reopeningSameCase = state.selectedId === id;
+  if (!reopeningSameCase) rememberCurrentCaseDecision();
   state.selectedId = id;
   const item = state.items.find((entry) => entry.id === id);
   const wasUnread = item && !item.isRead;
@@ -677,6 +727,7 @@ async function loadApplications() {
   const previous = state.items.find((item) => item.id === state.selectedId);
   state.items = payload.items ?? [];
   if (state.selectedId && !state.items.some((item) => item.id === state.selectedId)) {
+    rememberCurrentCaseDecision();
     state.selectedId = null;
   }
   return {
@@ -726,16 +777,34 @@ async function refreshAll() {
 async function patchSelectedApplication(changes, message) {
   const applicationId = state.selectedId;
   if (!applicationId) return;
+  if (pendingDecisionWrites.has(applicationId)) {
+    toast("Für diesen Fall läuft bereits ein Speichervorgang.");
+    return;
+  }
   const openedAtSave = latestDetailRequest;
+  const sessionAtSave = decisionSession;
   const decisionFieldsAtSave = {
     fWorkflow: el.fWorkflow.value,
     fAssignee: el.fAssignee.value,
     fNote: el.fNote.value
   };
-  const updated = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}`, {
-    method: "PATCH",
-    body: changes
-  });
+  pendingDecisionWrites.set(applicationId, decisionFieldsAtSave);
+  let updated;
+  try {
+    updated = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}`, {
+      method: "PATCH",
+      body: changes
+    });
+  } catch (error) {
+    if (sessionAtSave === decisionSession) throw error;
+    return;
+  } finally {
+    if (pendingDecisionWrites.get(applicationId) === decisionFieldsAtSave) {
+      pendingDecisionWrites.delete(applicationId);
+    }
+  }
+  if (sessionAtSave !== decisionSession) return;
+  clearAcceptedDecisionFields(applicationId, changes, updated, decisionFieldsAtSave);
   const refreshDetails = state.selectedId === applicationId;
   const previous = state.items.find((item) => item.id === applicationId);
   const decisionFieldsBeforeRequest = previous && openedAtSave !== latestDetailRequest
