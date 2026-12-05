@@ -154,6 +154,7 @@ function collectElements() {
     tbody: $("#tbody"),
     detailHeading: $("#detailHeading"),
     detailHelper: $("#detailHelper"),
+    caseListHint: $("#caseListHint"),
     detailStatusBadge: $("#detailStatusBadge"),
     detailEmpty: $("#detailEmpty"),
     detailBody: $("#detailBody"),

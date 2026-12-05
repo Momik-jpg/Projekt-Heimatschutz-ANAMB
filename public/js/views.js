@@ -202,6 +202,14 @@ function renderMunicipalityOptions() {
   el.fltMun.value = selected;
 }
 
+function updateCaseListHint() {
+  if (!el.caseListHint) return;
+  const id = state.selectedId;
+  const outsideList = id && !el.tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+  const hint = outsideList ? "Dieser Fall ist in der aktuellen Liste ausgeblendet." : "";
+  if (el.caseListHint.textContent !== hint) el.caseListHint.textContent = hint;
+}
+
 function renderTable() {
   $$("#view-work th[data-sort]").forEach((header) => {
     if (header.dataset.sort === state.sortKey) {
@@ -220,6 +228,7 @@ function renderTable() {
       <p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>
       <button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>
     </div></td></tr>`;
+    updateCaseListHint();
     return;
   }
 
@@ -259,6 +268,7 @@ function renderTable() {
     ? `<tr class="older-control-row"><td colspan="5"><button class="show-older" type="button" data-show-older aria-expanded="${state.showOlder}">${state.showOlder ? "Ältere Publikationen ausblenden" : `Mehr anzeigen · ${olderRows.length} vor über 14 Tagen publiziert`}</button></td></tr>`
     : "";
   el.tbody.innerHTML = `${recentMarkup}${olderControl}${olderMarkup}`;
+  updateCaseListHint();
 }
 
 function recommendationTitle(item) {
