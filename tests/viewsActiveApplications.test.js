@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
+const coreSource = readFileSync(new URL("../public/js/core.js", import.meta.url), "utf8");
+const calendarContext = vm.createContext({});
+vm.runInContext(coreSource, calendarContext);
+
 const viewsSource = readFileSync(new URL("../public/js/views.js", import.meta.url), "utf8");
 
 function createContext(items) {
@@ -21,6 +25,7 @@ function createContext(items) {
     },
     el: { navWorkCount: { textContent: "" } },
     $: (selector) => countNodes[selector.match(/data-count="([^"]+)"/)?.[1]] ?? null,
+    daysUntil: calendarContext.daysUntil,
     objectionDeadline: (item) => (item.publicationDate ? "2026-06-24" : "")
   };
   vm.runInNewContext(viewsSource, context);
