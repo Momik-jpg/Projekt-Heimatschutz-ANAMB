@@ -75,9 +75,14 @@ export function handleHealthCheck(_request, response, databasePath) {
 
 export function escapeCsvValue(value) {
   const text = String(value ?? "");
-  const escaped = text.replaceAll('"', '""');
+  // Spreadsheet-oriented CSV keeps text values literal. Deliberate numeric
+  // values retain their numeric form, and the JSON export keeps raw text.
+  const leading = text.trimStart()[0];
+  const spreadsheetText = typeof value === "string"
+    && (["\t", "\r", "\n"].includes(text[0]) || ["=", "+", "-", "@", "＝", "＋", "－", "＠"].includes(leading));
+  const escaped = (spreadsheetText ? `'${text}` : text).replaceAll('"', '""');
 
-  if (/[",\n]/.test(escaped)) {
+  if (spreadsheetText || /[",\r\n]/.test(escaped)) {
     return `"${escaped}"`;
   }
 
