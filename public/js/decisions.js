@@ -12,6 +12,10 @@ const pendingDecisionWrites = new Map();
 let displayedDecision = null;
 let decisionSession = 0;
 
+function setDisplayedDecision(id, saved) {
+  displayedDecision = id == null ? null : { id, saved };
+}
+
 function rememberCurrentCaseDecision() {
   if (!displayedDecision || displayedDecision.id !== state.selectedId) return;
   const { id, saved } = displayedDecision;

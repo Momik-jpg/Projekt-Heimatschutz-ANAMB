@@ -353,7 +353,7 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
   renderApplicationCommentDraft();
   const item = state.items.find((entry) => entry.id === state.selectedId) ?? null;
   if (!item) {
-    displayedDecision = null;
+    setDisplayedDecision(null);
     el.detailEmpty.classList.remove("hidden");
     el.detailBody.classList.add("hidden");
     el.detailStatusBadge.textContent = "Keine Auswahl";
@@ -413,7 +413,7 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
       el[field].value = savedValue;
     }
   }
-  displayedDecision = { id: item.id, saved };
+  setDisplayedDecision(item.id, saved);
   renderTimeline(item);
   updateMap(item);
 }
