@@ -60,6 +60,31 @@ test("Arbeitsliste: Fälle und Tabs werden geladen", async ({ page }) => {
   await expect(page.locator("#resultCount")).toHaveText(totalCount);
 });
 
+test("Arbeitsliste: Tastatur sortiert Spalten und meldet die Sortierrichtung", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+
+  const columns = page.locator("#view-work th[aria-sort]");
+  const municipality = page.getByRole("button", { name: "Gemeinde", exact: true });
+  const deadline = page.getByRole("button", { name: "Frist", exact: true });
+
+  await expect(columns).toHaveCount(0);
+  await municipality.focus();
+  await page.keyboard.press("Enter");
+  await expect(columns).toHaveCount(1);
+  await expect(columns).toHaveAttribute("data-sort", "municipality");
+  await expect(columns).toHaveAttribute("aria-sort", "ascending");
+  await expect(municipality).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(columns).toHaveAttribute("aria-sort", "descending");
+
+  await deadline.focus();
+  await page.keyboard.press("Enter");
+  await expect(columns).toHaveCount(1);
+  await expect(columns).toHaveAttribute("data-sort", "dueDays");
+  await expect(columns).toHaveAttribute("aria-sort", "ascending");
+});
+
 test("Detail: Bauvorhaben-Feld zeigt sauberen Text (Regressionsschutz)", async ({ page }) => {
   await loginAsMaster(page);
   await revealOlderRowsIfNeeded(page);

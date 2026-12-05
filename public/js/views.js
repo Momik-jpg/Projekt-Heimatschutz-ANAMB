@@ -203,6 +203,13 @@ function renderMunicipalityOptions() {
 }
 
 function renderTable() {
+  $$("#view-work th[data-sort]").forEach((header) => {
+    if (header.dataset.sort === state.sortKey) {
+      header.setAttribute("aria-sort", state.sortDir === 1 ? "ascending" : "descending");
+    } else {
+      header.removeAttribute("aria-sort");
+    }
+  });
   const rows = visibleItems();
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
   el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;

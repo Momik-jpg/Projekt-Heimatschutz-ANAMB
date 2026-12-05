@@ -233,9 +233,9 @@ function wireEvents() {
     const row = event.target.closest("tr[data-id]");
     if (row) selectItem(row.dataset.id);
   });
-  $$("th.sortable").forEach((th) => {
-    th.addEventListener("click", () => {
-      const key = th.dataset.sort;
+  $$(".table-sort-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const key = button.closest("th").dataset.sort;
       if (state.sortKey === key) state.sortDir *= -1;
       else {
         state.sortKey = key;
