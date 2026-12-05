@@ -655,12 +655,12 @@ function renderKeys() {
   if (railCount) railCount.textContent = String(state.adminUsers.length + state.registrationKeys.filter((key) => !key.usedAt).length);
 }
 
-function renderAll() {
+function renderAll({ refreshDetails = true, decisionFieldsBeforeRequest = null } = {}) {
   renderMunicipalityOptions();
   updateTabCounts();
   renderDashboard();
   renderTable();
-  renderDetail();
+  if (refreshDetails) renderDetail(decisionFieldsBeforeRequest);
   renderSources();
   renderImportPane();
   renderKeys();
@@ -715,13 +715,26 @@ async function refreshAll() {
 }
 
 async function patchSelectedApplication(changes, message) {
-  if (!state.selectedId) return;
-  const updated = await requestJson(`/api/applications/${encodeURIComponent(state.selectedId)}`, {
+  const applicationId = state.selectedId;
+  if (!applicationId) return;
+  const openedAtSave = latestDetailRequest;
+  const decisionFieldsAtSave = {
+    fWorkflow: el.fWorkflow.value,
+    fAssignee: el.fAssignee.value,
+    fNote: el.fNote.value
+  };
+  const updated = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}`, {
     method: "PATCH",
     body: changes
   });
+  const refreshDetails = state.selectedId === applicationId;
+  const previous = state.items.find((item) => item.id === applicationId);
+  const decisionFieldsBeforeRequest = previous && openedAtSave !== latestDetailRequest
+    ? savedDecisionValues(previous)
+    : decisionFieldsAtSave;
+  if (refreshDetails) latestDetailRequest++;
   state.items = state.items.map((item) => (item.id === updated.id ? { ...item, ...updated } : item));
-  renderAll();
+  renderAll({ refreshDetails, decisionFieldsBeforeRequest });
   toast(message);
 }
 

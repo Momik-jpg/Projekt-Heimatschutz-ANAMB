@@ -32,7 +32,8 @@ function createHarness() {
     requestJson: (url) => new Promise((resolve, reject) => pending.push({ url, resolve, reject }))
   };
   vm.runInNewContext(detailSource, context);
-  for (const name of ["renderTable", "renderAiMeta", "renderSourceEvidence", "renderTimeline", "updateMap", "agisHref", "buildDataLinkLabel"]) {
+  for (const name of ["renderTable", "renderAiMeta", "renderSourceEvidence", "renderTimeline", "updateMap", "agisHref", "buildDataLinkLabel",
+    "renderMunicipalityOptions", "updateTabCounts", "renderDashboard", "renderSources", "renderImportPane", "renderKeys"]) {
     context[name] = () => {};
   }
   return { context, pending, messages };
@@ -86,4 +87,38 @@ test("denselben Fall erneut öffnen verwirft den begonnenen Entwurf nicht", asyn
   assert.equal(duringReload, "Entwurf zu A");
   assert.equal(context.el.fNote.value, "Entwurf zu A");
   assert.equal(context.el.fAssignee.value, "Team B");
+});
+
+test("das Speichern erfasst nur die gesendete Version, ohne spätere Eingaben zu verwerfen", async () => {
+  const { context, pending } = createHarness();
+  const opening = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Alter Stand" });
+  await opening;
+
+  context.el.fNote.value = "Gesendeter Stand";
+  const save = context.patchSelectedApplication({ note: "Gesendeter Stand" }, "Gespeichert");
+  context.el.fNote.value = "Neuer noch ungespeicherter Stand";
+  pending[1].resolve({ id: "A", note: "Gesendeter Stand" });
+  await save;
+
+  assert.equal(context.state.items[0].note, "Gesendeter Stand");
+  assert.equal(context.el.fNote.value, "Neuer noch ungespeicherter Stand");
+});
+
+test("ein verspätetes Speichern am ersten Fall berührt die Felder des nächsten Falls nicht", async () => {
+  const { context, pending } = createHarness();
+  const first = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "Alter Stand A" });
+  await first;
+  const save = context.patchSelectedApplication({ note: "Gesendet A" }, "Gespeichert");
+
+  const second = context.selectItem("B");
+  pending[2].resolve({ id: "B", note: "Alter Stand B" });
+  await second;
+  context.el.fNote.value = "Entwurf B";
+
+  pending[1].resolve({ id: "A", note: "Gesendet A" });
+  await save;
+  assert.equal(context.state.items[0].note, "Gesendet A");
+  assert.equal(context.el.fNote.value, "Entwurf B");
 });
