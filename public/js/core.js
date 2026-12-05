@@ -202,6 +202,7 @@ function collectElements() {
     fAssignee: $("#fAssignee"),
     fNote: $("#fNote"),
     saveBtn: $("#saveBtn"),
+    decisionPending: $("#decisionPending"),
     clearBtn: $("#clearBtn"),
     nextOpen: $("#nextOpen"),
     commentCount: $("#commentCount"),

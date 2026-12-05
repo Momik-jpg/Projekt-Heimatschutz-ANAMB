@@ -272,9 +272,8 @@ function wireEvents() {
     }
   });
 
-  el.saveBtn.addEventListener("click", async (event) => {
+  el.saveBtn.closest("form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    busy(el.saveBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: el.fWorkflow.value,
@@ -284,13 +283,10 @@ function wireEvents() {
       }, "Entscheidung gespeichert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.saveBtn, false);
     }
   });
 
   el.clearBtn.addEventListener("click", async () => {
-    busy(el.clearBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: "cleared",
@@ -300,8 +296,6 @@ function wireEvents() {
       }, "Als erledigt markiert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.clearBtn, false);
     }
   });
 

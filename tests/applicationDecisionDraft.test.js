@@ -255,3 +255,34 @@ test("eine Listenanfrage aus einer abgemeldeten Sitzung wird verworfen", async (
   assert.equal(await old, null);
   assert.equal(context.state.items.length, 0);
 });
+
+test("Speichersteuerung folgt dem ausgewählten Fall und ignoriert alte Abschlüsse", async () => {
+  const { context, pending, messages } = createHarness();
+  let opening = context.selectItem("A");
+  pending[0].resolve({ id: "A", note: "A" });
+  await opening;
+  const firstWrite = context.patchSelectedApplication({ note: "A gespeichert" }, "Gespeichert");
+  assert.equal(context.el.saveBtn.disabled, true);
+  assert.equal(context.el.clearBtn.disabled, true);
+  assert.match(context.el.decisionPending.textContent, /gespeichert/);
+
+  opening = context.selectItem("B");
+  pending[2].resolve({ id: "B", note: "B" });
+  await opening;
+  assert.equal(context.el.saveBtn.disabled, false);
+  assert.equal(context.el.clearBtn.disabled, false);
+  assert.equal(context.el.decisionPending.textContent, "");
+  const secondWrite = context.patchSelectedApplication({ note: "B gespeichert" }, "Gespeichert");
+
+  pending[1].resolve({ id: "A", note: "A gespeichert" });
+  await firstWrite;
+  assert.equal(context.el.saveBtn.disabled, true);
+  assert.equal(context.el.clearBtn.disabled, true);
+  assert.match(messages.at(-1), /Fall A/);
+
+  pending[3].resolve({ id: "B", note: "B gespeichert" });
+  await secondWrite;
+  assert.equal(context.el.saveBtn.disabled, false);
+  assert.equal(context.el.clearBtn.disabled, false);
+  assert.equal(context.el.decisionPending.textContent, "");
+});

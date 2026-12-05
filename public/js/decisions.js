@@ -15,8 +15,19 @@ let decisionRevision = 0;
 let displayedDecision = null;
 let decisionSession = 0;
 
+function updateDecisionSubmitState() {
+  const pending = pendingDecisionWrites.has(state.selectedId);
+  if (el.saveBtn) el.saveBtn.disabled = pending;
+  if (el.clearBtn) el.clearBtn.disabled = pending;
+  if (el.decisionPending) {
+    const message = pending ? "Entscheidung wird gespeichert …" : "";
+    if (el.decisionPending.textContent !== message) el.decisionPending.textContent = message;
+  }
+}
+
 function setDisplayedDecision(id, saved) {
   displayedDecision = id == null ? null : { id, saved };
+  updateDecisionSubmitState();
 }
 
 function rememberCurrentCaseDecision() {
@@ -38,6 +49,7 @@ function resetApplicationDecisionDrafts() {
   latestDetailRequest++;
   caseDecisionDrafts.clear();
   pendingDecisionWrites.clear();
+  updateDecisionSubmitState();
   lastDecisionFieldWrite.clear();
   decisionRevision = 0;
   displayedDecision = null;
@@ -106,6 +118,7 @@ async function patchSelectedApplication(changes, message) {
     fNote: el.fNote.value
   };
   pendingDecisionWrites.set(applicationId, decisionFieldsAtSave);
+  updateDecisionSubmitState();
   let updated;
   try {
     updated = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}`, {
@@ -113,11 +126,14 @@ async function patchSelectedApplication(changes, message) {
       body: changes
     });
   } catch (error) {
-    if (sessionAtSave === decisionSession) throw error;
+    if (sessionAtSave !== decisionSession) return;
+    if (state.selectedId === applicationId) throw error;
+    toast(`Entscheidung zu Fall ${applicationId} konnte nicht gespeichert werden.`);
     return;
   } finally {
     if (pendingDecisionWrites.get(applicationId) === decisionFieldsAtSave) {
       pendingDecisionWrites.delete(applicationId);
+      updateDecisionSubmitState();
     }
   }
   if (sessionAtSave !== decisionSession) return;
@@ -131,5 +147,5 @@ async function patchSelectedApplication(changes, message) {
   if (refreshDetails) latestDetailRequest++;
   state.items = state.items.map((item) => (item.id === updated.id ? { ...item, ...updated } : item));
   renderAll({ refreshDetails, decisionFieldsBeforeRequest });
-  toast(message);
+  toast(state.selectedId === applicationId ? message : `Fall ${applicationId}: ${message}`);
 }
