@@ -522,11 +522,17 @@ export function registerAdminRoutes(app, context) {
       return;
     }
 
-    const csv = buildCsvResponse(municipalitySourcesRepository.exportCoverageRows());
+    const dialect = request.query.dialect;
+    if (dialect !== undefined && dialect !== "spreadsheet") {
+      response.status(400).json({ error: "Unbekannte CSV-Variante." });
+      return;
+    }
+    const csv = buildCsvResponse(municipalitySourcesRepository.exportCoverageRows(), { dialect });
+    const suffix = dialect === "spreadsheet" ? "-tabellen" : "";
     response.setHeader("Content-Type", "text/csv; charset=utf-8");
     response.setHeader(
       "Content-Disposition",
-      `attachment; filename="aargau-gemeindequellen-${new Date().toISOString().slice(0, 10)}.csv"`
+      `attachment; filename="aargau-gemeindequellen-${new Date().toISOString().slice(0, 10)}${suffix}.csv"`
     );
     response.send(csv);
   });

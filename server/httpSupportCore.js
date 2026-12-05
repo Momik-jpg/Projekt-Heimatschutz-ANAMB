@@ -73,7 +73,7 @@ export function handleHealthCheck(_request, response, databasePath) {
   });
 }
 
-export function escapeCsvValue(value) {
+export function escapeCsvValue(value, delimiter = ",") {
   const text = String(value ?? "");
   // Spreadsheet-oriented CSV keeps text values literal. Deliberate numeric
   // values retain their numeric form, and the JSON export keeps raw text.
@@ -82,22 +82,26 @@ export function escapeCsvValue(value) {
     && (["\t", "\r", "\n"].includes(text[0]) || ["=", "+", "-", "@", "＝", "＋", "－", "＠"].includes(leading));
   const escaped = (spreadsheetText ? `'${text}` : text).replaceAll('"', '""');
 
-  if (spreadsheetText || /[",\r\n]/.test(escaped)) {
+  if (spreadsheetText || escaped.includes(delimiter) || /["\r\n]/.test(escaped)) {
     return `"${escaped}"`;
   }
 
   return escaped;
 }
 
-export function buildCsvResponse(rows) {
+export function buildCsvResponse(rows, { dialect = "standard" } = {}) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return "";
   }
 
+  const spreadsheet = dialect === "spreadsheet";
+  const delimiter = spreadsheet ? ";" : ",";
+  const lineBreak = spreadsheet ? "\r\n" : "\n";
+  const prefix = spreadsheet ? "\uFEFF" : "";
   const headers = Object.keys(rows[0]);
-  const headerRow = headers.map(escapeCsvValue).join(",");
-  const bodyRows = rows.map((row) => headers.map((header) => escapeCsvValue(row[header])).join(","));
-  return [headerRow, ...bodyRows].join("\n");
+  const headerRow = headers.map((header) => escapeCsvValue(header, delimiter)).join(delimiter);
+  const bodyRows = rows.map((row) => headers.map((header) => escapeCsvValue(row[header], delimiter)).join(delimiter));
+  return prefix + [headerRow, ...bodyRows].join(lineBreak);
 }
 
 export function shouldCreateImportNotification(item) {
