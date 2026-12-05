@@ -169,7 +169,7 @@ test("Gemeindeabgleich nutzt normalisierte Aargauer Gemeindenamen", () => {
   }
 });
 
-test("gleiche Publikation und Parzelle, aber abweichende Sachfelder bleiben Konflikt statt bestätigt", () => {
+test("gleiche Publikation, Parzelle und Adresse mit abweichender Projektbezeichnung bleiben Konflikt", () => {
   const { db, repo } = setup();
   try {
     repo.importItems([
@@ -188,7 +188,7 @@ test("gleiche Publikation und Parzelle, aber abweichende Sachfelder bleiben Konf
         source: "Gemeinde-Webseite",
         sourceReference: "gem-conflict",
         parcel: "1189",
-        address: "Badstrasse 1",
+        address: "Mellingerstrasse 7",
         projectType: "Abbruch Scheune",
         publicationDate: "2026-05-28"
       })
@@ -356,6 +356,49 @@ test("gleiche ID und Referenz aktualisiert vorhandenen Fall trotz generischem AP
     assert.equal(updated.ambiguousAddress, true);
     assert.equal(updated.sourceEvidence.length, 1);
     assert.equal(updated.sourceEvidence[0].sourceKind, "amtsblatt");
+  } finally {
+    db.close();
+  }
+});
+
+test("geteilte Parzelle bei widersprüchlicher Adresse und Projekt bleibt ein eigener Prüffall", () => {
+  // Zwei Projekte in Baden Publikation 19807; die zweite Quellenabbildung
+  // ist absichtlich unvollständig (7243 statt 7251 und 7243).
+  const { db, repo } = setup();
+  const syncTime = "2026-12-05T12:00:00.000Z";
+  try {
+    repo.importItems([item({
+      id: "ARA-LAUFAECKER",
+      municipality: "Baden",
+      address: "Laufäcker",
+      parcel: "7243",
+      projectType: "Faul- und Speicheranlagen",
+      publicationDate: "2026-12-05"
+    })], syncTime);
+    const incomplete = item({
+      id: "LANDSTRASSE-4-PARTIAL",
+      source: "Gemeinde-Webseite",
+      municipality: "Baden",
+      address: "Landstrasse 4",
+      parcel: "7243",
+      projectType: "Werkleitungen und Schaltanlagenraum",
+      publicationDate: "2026-12-05"
+    });
+    const result = repo.importItems([incomplete], syncTime);
+
+    assert.equal(result.mergedCount, 0);
+    assert.equal(result.importedCount, 1);
+    assert.equal(repo.list().length, 2);
+    const host = repo.getById("ARA-LAUFAECKER");
+    assert.equal(host.address, "Laufäcker");
+    assert.equal(host.sourceEvidence.length, 1);
+    const review = repo.getById("LANDSTRASSE-4-PARTIAL");
+    assert.equal(review.reconciliationStatus, "ambiguous-review");
+    assert.equal(review.sourceEvidence[0].matchStatus, "ambiguous");
+
+    repo.importItems([incomplete], "2026-12-06T12:00:00.000Z");
+    assert.equal(repo.list().length, 2);
+    assert.equal(repo.getById("LANDSTRASSE-4-PARTIAL").reconciliationStatus, "ambiguous-review");
   } finally {
     db.close();
   }
