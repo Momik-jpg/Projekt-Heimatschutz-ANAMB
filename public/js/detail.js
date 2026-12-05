@@ -243,23 +243,6 @@ function renderTimeline(item) {
     .join("");
 }
 
-function renderComments() {
-  el.commentCount.textContent = String(state.comments.length);
-  if (!state.comments.length) {
-    el.commentsList.innerHTML = `<p class="src-meta">Noch keine Team-Kommentare.</p>`;
-    return;
-  }
-  el.commentsList.innerHTML = state.comments
-    .map((comment) => {
-      const own = comment.userId === state.currentUser?.id ? " own" : "";
-      return `<div class="comment${own}">
-        <div class="comment-meta"><span><strong>${escapeHtml(comment.userDisplayName || "Team")}</strong><span class="role">${escapeHtml(comment.userRole || "")}</span></span><time>${escapeHtml(formatDateTime(comment.createdAt))}</time></div>
-        <p>${escapeHtml(comment.message)}</p>
-      </div>`;
-    })
-    .join("");
-}
-
 function evidenceSourceLabel(sourceKind) {
   if (sourceKind === "amtsblatt") return "Amtsblatt";
   if (sourceKind === "municipality") return "Gemeindequelle";
@@ -367,6 +350,7 @@ function preferredMunicipalitySourceLink(item) {
 }
 
 function renderDetail() {
+  renderApplicationCommentDraft();
   const item = state.items.find((entry) => entry.id === state.selectedId) ?? null;
   if (!item) {
     el.detailEmpty.classList.remove("hidden");
@@ -424,19 +408,6 @@ function renderDetail() {
   el.fNote.value = item.note || "";
   renderTimeline(item);
   updateMap(item);
-}
-
-async function loadComments(applicationId) {
-  if (!applicationId) return;
-  el.commentsList.innerHTML = `<p class="src-meta">Team-Kommentare werden geladen.</p>`;
-  try {
-    const payload = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}/comments`);
-    if (state.selectedId !== applicationId) return;
-    state.comments = payload.items ?? [];
-    renderComments();
-  } catch (error) {
-    el.commentsList.innerHTML = `<p class="src-meta">${escapeHtml(error.message)}</p>`;
-  }
 }
 
 async function selectItem(id) {
