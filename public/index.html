@@ -197,6 +197,7 @@
           <div>
             <h2>Fälle</h2>
             <p id="activeFilterText" class="sub">Aktuell: offene und laufende Fälle.</p>
+            <p id="worklistDateHint" class="sub">Internes Prüfdatum: 14 Tage ab Publikation. Frist in der amtlichen Publikation prüfen.</p>
           </div>
           <div class="ph-actions">
             <button id="syncBtn" class="icon-btn sm" type="button" title="Liste aktualisieren">
@@ -248,7 +249,7 @@
               <th scope="col" class="sortable" data-sort="municipality"><button type="button" class="table-sort-button">Gemeinde <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th>Baugesuch</th>
               <th>AGIS-Treffer</th>
-              <th scope="col" class="sortable" data-sort="dueDays"><button type="button" class="table-sort-button">Frist <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
+              <th scope="col" class="sortable" data-sort="dueDays"><button type="button" class="table-sort-button" aria-describedby="worklistDateHint">Prüfdatum <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th>Status</th>
             </tr></thead>
             <tbody id="tbody"></tbody>
@@ -288,7 +289,7 @@
             <div class="fact"><dt>Adresse</dt><dd id="fAddr">–</dd></div>
             <div class="fact"><dt>Parzelle</dt><dd id="fParcel">–</dd></div>
             <div class="fact"><dt>Publiziert</dt><dd id="fPub">–</dd></div>
-            <div class="fact"><dt>Fristende</dt><dd id="fDue">–</dd></div>
+            <div class="fact"><dt>Internes Prüfdatum</dt><dd id="fDue">–</dd></div>
             <div class="fact"><dt>AGIS-Treffer</dt><dd id="fAgis">–</dd></div>
             <div class="fact wide"><dt>Bauvorhaben</dt><dd>
               <span id="fProject">–</span>
@@ -323,8 +324,9 @@
             <p id="recText">–</p>
             <div class="meta">
               <span id="recBadge" class="badge neutral">–</span>
-              <span id="dueBadge" class="badge neutral">–</span>
+              <span id="dueBadge" class="badge neutral" aria-describedby="recordedDeadlineHint">–</span>
             </div>
+            <p id="recordedDeadlineHint" class="src-meta assessment-source">Frist in der amtlichen Publikation prüfen.</p>
             <div id="aiMeta" class="ai-meta hidden" aria-live="polite"></div>
             <p id="srcMeta" class="src-meta assessment-source">–</p>
           </section>

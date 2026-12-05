@@ -66,7 +66,7 @@ test("Arbeitsliste: Tastatur sortiert Spalten und meldet die Sortierrichtung", a
 
   const columns = page.locator("#view-work th[aria-sort]");
   const municipality = page.getByRole("button", { name: "Gemeinde", exact: true });
-  const deadline = page.getByRole("button", { name: "Frist", exact: true });
+  const reviewDate = page.getByRole("button", { name: "Prüfdatum", exact: true });
 
   await expect(columns).toHaveCount(0);
   await municipality.focus();
@@ -78,7 +78,7 @@ test("Arbeitsliste: Tastatur sortiert Spalten und meldet die Sortierrichtung", a
   await page.keyboard.press("Space");
   await expect(columns).toHaveAttribute("aria-sort", "descending");
 
-  await deadline.focus();
+  await reviewDate.focus();
   await page.keyboard.press("Enter");
   await expect(columns).toHaveCount(1);
   await expect(columns).toHaveAttribute("data-sort", "dueDays");

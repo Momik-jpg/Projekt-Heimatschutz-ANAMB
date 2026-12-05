@@ -54,3 +54,49 @@ test("Kartenbibliotheken sind lokal und OSM-Kacheln laden automatisch beim Öffn
   // OSM-Kacheln laden automatisch beim Öffnen eines Falls (kein manueller Klick nötig).
   await expect.poll(() => requestedUrls.some((url) => /tile\.openstreetmap\.org/.test(url))).toBe(true);
 });
+
+test("Internes Prüfdatum und Fristangabe bleiben bei unterschiedlicher Herkunft getrennt", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-06-10T12:00:00Z"));
+  const base = {
+    municipality: "Aarau",
+    title: "Synthetischer Prüffall",
+    publicationDate: "2026-06-01",
+    address: "Teststrasse 1",
+    protectionStatus: "manual-review",
+    workflowStatus: "new",
+    sourceUrl: "https://example.invalid/publikation",
+    isRead: true
+  };
+  const cases = [
+    { ...base, id: "FIXTURE-EXPLICIT", deadlineDate: "2026-07-01", deadlineProvenance: "explicit" },
+    { ...base, id: "FIXTURE-DERIVED", deadlineDate: "2026-06-20", deadlineProvenance: "derived-rule" },
+    { ...base, id: "FIXTURE-MISSING", deadlineDate: "", deadlineProvenance: "missing" }
+  ];
+
+  await page.route("**/api/applications", (route) => route.fulfill({ json: { items: cases } }));
+  for (const item of cases) {
+    await page.route(`**/api/applications/${item.id}`, (route) => route.fulfill({ json: item }));
+    await page.route(`**/api/applications/${item.id}/comments`, (route) => route.fulfill({ json: { items: [] } }));
+  }
+  await page.route("**/api/agis/**", (route) => route.abort());
+  await loginAndRevealApplications(page);
+
+  const sort = page.getByRole("button", { name: "Prüfdatum", exact: true });
+  await expect(sort).toHaveAccessibleDescription(/14 Tage ab Publikation.*amtlichen Publikation/);
+  await expect(page.locator("#worklistDateHint")).toBeVisible();
+  await expect(page.locator('tr[data-id="FIXTURE-EXPLICIT"] .cell-due')).toHaveText("15.06.2026");
+  const detail = page.locator("#detailBody");
+  const deadline = detail.locator("#dueBadge");
+  for (const [id, text] of [
+    ["EXPLICIT", "Frist laut Datensatz: 01.07.2026"],
+    ["DERIVED", "Frist im Datensatz unbestätigt"],
+    ["MISSING", "Keine Frist im Datensatz"]
+  ]) {
+    await page.locator(`tr[data-id="FIXTURE-${id}"] [data-open-application]`).click();
+    await expect(detail.getByText("Internes Prüfdatum", { exact: true })).toBeVisible();
+    await expect(detail.locator("#fDue")).toContainText("15.06.2026");
+    await expect(deadline).toHaveText(text);
+    await expect(deadline).not.toContainText("in 5 Tagen");
+    await expect(detail.getByText("Frist in der amtlichen Publikation prüfen.", { exact: true })).toBeVisible();
+  }
+});

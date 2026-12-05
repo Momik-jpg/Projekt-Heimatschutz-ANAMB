@@ -87,14 +87,14 @@ function dueMeta(item) {
   const workflow = item.workflowStatus;
   const days = daysUntil(objectionDeadline(item));
   if (workflow === "cleared" || workflow === "archived") return { cls: "due-ok", txt: "abgeschlossen", days };
-  if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Frist fehlt", days };
+  if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Kein internes Prüfdatum", days };
   if (days <= 0) return { cls: "due-over", txt: formatDueRelative(days), days };
   if (days <= 5) return { cls: "due-soon", txt: formatDueRelative(days), days };
   return { cls: "due-ok", txt: formatDueRelative(days), days };
 }
 
 function _isOverdue(item) {
-  // Überfällig = offener Fall mit Frist in der Vergangenheit.
+  // Überfällig = offener Fall mit internem Prüfdatum in der Vergangenheit.
   // Abgeschlossene/archivierte Fälle gelten nicht als überfällig.
   if (item.workflowStatus === "cleared" || item.workflowStatus === "archived") return false;
   const days = daysUntil(objectionDeadline(item));
