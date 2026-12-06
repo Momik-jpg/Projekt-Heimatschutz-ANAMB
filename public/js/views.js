@@ -135,7 +135,12 @@ function matchesFilters(item, searchTerms) {
   const searchable = worklistSearchForms(
     [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
   );
-  return searchTerms.every((term) => searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded));
+  const numbers = searchable.plain.match(/\d+[a-z]?/g) ?? [];
+  return searchTerms.every((term) => {
+    if (/^\d+$/.test(term.plain)) return numbers.some((token) => token.replace(/[a-z]$/, "") === term.plain);
+    if (/^\d+[a-z]$/.test(term.plain)) return numbers.includes(term.plain);
+    return searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded);
+  });
 }
 
 function sortableValue(item, key) {
