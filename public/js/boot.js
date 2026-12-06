@@ -167,6 +167,7 @@ function wireEvents() {
 
   $$(".tab").forEach((button) => {
     button.addEventListener("click", () => {
+      rememberCurrentCaseDecision();
       state.activeTab = button.dataset.tab;
       state.showOlder = false;
       $$(".tab").forEach((entry) => {
@@ -223,19 +224,25 @@ function wireEvents() {
     if (event.target.closest("[data-show-older]")) {
       state.showOlder = !state.showOlder;
       renderTable();
+      if (event.detail === 0) {
+        el.tbody.querySelector("[data-show-older]")?.focus({ preventScroll: true });
+      }
       return;
     }
     const openButton = event.target.closest("[data-open-application]");
     if (openButton) {
       selectItem(openButton.dataset.openApplication);
+      // Keyboard and assistive activation should continue in the details,
+      // not at the beginning of the page after the row is replaced.
+      if (event.detail === 0) el.detailHeading?.focus();
       return;
     }
     const row = event.target.closest("tr[data-id]");
     if (row) selectItem(row.dataset.id);
   });
-  $$("th.sortable").forEach((th) => {
-    th.addEventListener("click", () => {
-      const key = th.dataset.sort;
+  $$(".table-sort-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const key = button.closest("th").dataset.sort;
       if (state.sortKey === key) state.sortDir *= -1;
       else {
         state.sortKey = key;
@@ -271,9 +278,8 @@ function wireEvents() {
     }
   });
 
-  el.saveBtn.addEventListener("click", async (event) => {
+  el.saveBtn.closest("form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    busy(el.saveBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: el.fWorkflow.value,
@@ -283,13 +289,10 @@ function wireEvents() {
       }, "Entscheidung gespeichert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.saveBtn, false);
     }
   });
 
   el.clearBtn.addEventListener("click", async () => {
-    busy(el.clearBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: "cleared",
@@ -299,32 +302,17 @@ function wireEvents() {
       }, "Als erledigt markiert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.clearBtn, false);
     }
   });
 
-  el.commentSubmit.addEventListener("click", async (event) => {
+  el.commentInput.addEventListener("input", rememberApplicationCommentDraft);
+  el.commentSubmit.closest("form").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!state.selectedId || !el.commentInput.value.trim()) return;
-    busy(el.commentSubmit, true, "Speichern...");
-    try {
-      await requestJson(`/api/applications/${encodeURIComponent(state.selectedId)}/comments`, {
-        method: "POST",
-        body: { message: el.commentInput.value }
-      });
-      el.commentInput.value = "";
-      await loadComments(state.selectedId);
-      toast("Kommentar gespeichert.");
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      busy(el.commentSubmit, false);
-    }
+    submitApplicationComment();
   });
 
   el.nextOpen.addEventListener("click", nextOpen);
-  el.loadExternalMap?.addEventListener("click", enableExternalMapTiles);
+  el.loadExternalMap?.addEventListener("click", toggleExternalMapTiles);
 
   el.themeToggle.addEventListener("click", () => {
     applyThemePreference(!document.body.classList.contains("dark"));

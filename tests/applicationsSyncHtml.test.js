@@ -139,3 +139,13 @@ test("buildStructuredPublicationImportedItems: excludePattern und includePattern
   );
   assert.deepEqual(notIncluded, [], "includePattern ohne Treffer verwirft den Block");
 });
+
+test("strukturierter Auflageblock behält das separat bezeichnete Publikationsdatum", async () => {
+  const html = structuredHtml.replace(
+    "Auflage vom 15. Juni bis 15. Juli 2026",
+    "Publikationsdatum: 2026-12-05. Öffentliche Auflage vom 07.12.2026 bis 05.01.2027"
+  );
+  const [item] = await buildStructuredPublicationImportedItems(html, source, 1000, null, new Map(), {});
+  assert.equal(item.publicationDate, "2026-12-05");
+  assert.equal(item.deadlineDate, "2027-01-05");
+});

@@ -225,12 +225,17 @@ tbody tr:hover .row-arrow, tbody tr.selected .row-arrow, tbody tr:focus-visible 
 tbody tr.selected .row-arrow { color: var(--brand-700); }
 
 /* Sortierbare Kopfzellen */
-thead th.sortable { cursor: pointer; user-select: none; }
-thead th.sortable:hover { color: var(--brand-700); }
-th .th-inner { display: inline-flex; align-items: center; gap: 5px; }
-.sort-ind { width: 11px; height: 11px; opacity: .35; transition: opacity var(--t), transform var(--t); }
-th.sort-asc .sort-ind { opacity: 1; color: var(--brand-700); }
-th.sort-desc .sort-ind { opacity: 1; color: var(--brand-700); transform: rotate(180deg); }
+th .table-sort-button {
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: 100%; padding: 2px; margin: -2px;
+  background: transparent; border: 0; color: inherit;
+  font: inherit; text-transform: inherit; text-align: left; cursor: pointer;
+}
+.table-sort-button:hover { color: var(--brand-700); }
+.table-sort-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sort-ind { width: 11px; height: 11px; flex-shrink: 0; opacity: .35; transition: opacity var(--t), transform var(--t); }
+th[aria-sort] .sort-ind { opacity: 1; color: var(--brand-700); }
+th[aria-sort="descending"] .sort-ind { transform: rotate(180deg); }
 
 .icon-btn.sm { width: 30px; height: 30px; }
 
@@ -301,7 +306,7 @@ th.sort-desc .sort-ind { opacity: 1; color: var(--brand-700); transform: rotate(
 .source-evidence-facts dt {
   font-size: 0.65rem;
   font-weight: 700;
-  color: var(--ink-400);
+  color: var(--ink-600);
   text-transform: uppercase;
   letter-spacing: 0;
 }

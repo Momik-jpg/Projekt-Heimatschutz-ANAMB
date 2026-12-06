@@ -197,6 +197,7 @@
           <div>
             <h2>Fälle</h2>
             <p id="activeFilterText" class="sub">Aktuell: offene und laufende Fälle.</p>
+            <p id="worklistDateHint" class="sub">Internes Prüfdatum: 14 Tage ab Publikation. Frist in der amtlichen Publikation prüfen.</p>
           </div>
           <div class="ph-actions">
             <button id="syncBtn" class="icon-btn sm" type="button" title="Liste aktualisieren">
@@ -245,10 +246,10 @@
           <table>
             <colgroup><col class="c-mun"><col class="c-app"><col class="c-hit"><col class="c-due"><col class="c-stat"></colgroup>
             <thead><tr>
-              <th class="sortable" data-sort="municipality"><span class="th-inner">Gemeinde <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></th>
+              <th scope="col" class="sortable" data-sort="municipality"><button type="button" class="table-sort-button">Gemeinde <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th>Baugesuch</th>
               <th>AGIS-Treffer</th>
-              <th class="sortable" data-sort="dueDays"><span class="th-inner">Frist <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></th>
+              <th scope="col" class="sortable" data-sort="dueDays"><button type="button" class="table-sort-button" aria-describedby="worklistDateHint">Prüfdatum <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
               <th>Status</th>
             </tr></thead>
             <tbody id="tbody"></tbody>
@@ -260,8 +261,9 @@
       <aside class="panel detail-panel">
         <div class="panel-head">
           <div>
-            <h2>Prüfung</h2>
+            <h2 id="detailHeading" tabindex="-1" aria-describedby="detailHelper">Prüfung</h2>
             <p id="detailHelper" class="sub">Entscheidung, Karte und interne Bearbeitung.</p>
+            <p id="caseListHint" class="sub case-list-hint" role="status"></p>
           </div>
           <div class="detail-status-row">
             <span id="detailStatusBadge" class="detail-badge-slot">Keine Auswahl</span>
@@ -288,7 +290,7 @@
             <div class="fact"><dt>Adresse</dt><dd id="fAddr">–</dd></div>
             <div class="fact"><dt>Parzelle</dt><dd id="fParcel">–</dd></div>
             <div class="fact"><dt>Publiziert</dt><dd id="fPub">–</dd></div>
-            <div class="fact"><dt>Fristende</dt><dd id="fDue">–</dd></div>
+            <div class="fact"><dt>Internes Prüfdatum</dt><dd id="fDue">–</dd></div>
             <div class="fact"><dt>AGIS-Treffer</dt><dd id="fAgis">–</dd></div>
             <div class="fact wide"><dt>Bauvorhaben</dt><dd>
               <span id="fProject">–</span>
@@ -306,10 +308,10 @@
             </div>
             <div id="mapPrivacy" class="map-privacy hidden">
               <div>
-                <strong>Lokale Standortdarstellung</strong>
-                <p>Die Markierung und amtlichen AGIS-Hinweise werden ohne Kartenkacheln angezeigt. Erst beim Laden der externen Karte erhält OpenStreetMap den ungefähren Kartenausschnitt.</p>
+                <strong>Kartenhintergrund</strong>
+                <p>Standort und AGIS-Hinweise sind ohne Hintergrundkarte sichtbar. Wenn Sie die externe Karte für diesen Fall einschalten, erhält OpenStreetMap den ungefähren Kartenausschnitt.</p>
               </div>
-              <button id="loadExternalMap" class="btn ghost" type="button">Externe Karte laden</button>
+              <button id="loadExternalMap" class="btn ghost" type="button" aria-pressed="false">Externe Karte</button>
             </div>
             <section id="detailMap" class="detail-map" aria-label="Standort auf Karte"></section>
             <p id="mapFallback" class="map-fallback hidden">Für dieses Gesuch ist noch kein genauer Standort vorhanden.</p>
@@ -323,8 +325,9 @@
             <p id="recText">–</p>
             <div class="meta">
               <span id="recBadge" class="badge neutral">–</span>
-              <span id="dueBadge" class="badge neutral">–</span>
+              <span id="dueBadge" class="badge neutral" aria-describedby="recordedDeadlineHint">–</span>
             </div>
+            <p id="recordedDeadlineHint" class="src-meta assessment-source">Frist in der amtlichen Publikation prüfen.</p>
             <div id="aiMeta" class="ai-meta hidden" aria-live="polite"></div>
             <p id="srcMeta" class="src-meta assessment-source">–</p>
           </section>
@@ -359,6 +362,7 @@
             <div class="btn-row">
               <button id="saveBtn" class="btn" type="submit">Entscheidung erfassen</button>
               <button id="clearBtn" class="btn ghost" type="button">Als erledigt markieren</button>
+              <span id="decisionPending" class="src-meta" role="status"></span>
             </div>
           </form>
 
@@ -366,8 +370,8 @@
             <summary>Team-Austausch (<span id="commentCount">0</span>)</summary>
             <div class="team-body">
               <div id="commentsList"></div>
-              <form class="comment-form" onsubmit="return false">
-                <textarea id="commentInput" placeholder="Zum Beispiel: Ich habe die Karte geprüft, bitte noch die Unterlagen vergleichen."></textarea>
+              <form class="comment-form">
+                <textarea id="commentInput" aria-label="Kommentar zum ausgewählten Baugesuch" placeholder="Zum Beispiel: Ich habe die Karte geprüft, bitte noch die Unterlagen vergleichen."></textarea>
                 <div class="btn-row"><button id="commentSubmit" class="btn" type="submit">Kommentar speichern</button></div>
               </form>
             </div>
@@ -482,6 +486,8 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="js/core.js"></script>
   <script src="js/views.js"></script>
+  <script src="js/comments.js"></script>
+  <script src="js/decisions.js"></script>
   <script src="js/detail.js"></script>
   <script src="js/boot.js"></script>
 

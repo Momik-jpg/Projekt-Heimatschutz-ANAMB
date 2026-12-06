@@ -60,6 +60,31 @@ test("Arbeitsliste: Fälle und Tabs werden geladen", async ({ page }) => {
   await expect(page.locator("#resultCount")).toHaveText(totalCount);
 });
 
+test("Arbeitsliste: Tastatur sortiert Spalten und meldet die Sortierrichtung", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+
+  const columns = page.locator("#view-work th[aria-sort]");
+  const municipality = page.getByRole("button", { name: "Gemeinde", exact: true });
+  const reviewDate = page.getByRole("button", { name: "Prüfdatum", exact: true });
+
+  await expect(columns).toHaveCount(0);
+  await municipality.focus();
+  await page.keyboard.press("Enter");
+  await expect(columns).toHaveCount(1);
+  await expect(columns).toHaveAttribute("data-sort", "municipality");
+  await expect(columns).toHaveAttribute("aria-sort", "ascending");
+  await expect(municipality).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(columns).toHaveAttribute("aria-sort", "descending");
+
+  await reviewDate.focus();
+  await page.keyboard.press("Enter");
+  await expect(columns).toHaveCount(1);
+  await expect(columns).toHaveAttribute("data-sort", "dueDays");
+  await expect(columns).toHaveAttribute("aria-sort", "ascending");
+});
+
 test("Detail: Bauvorhaben-Feld zeigt sauberen Text (Regressionsschutz)", async ({ page }) => {
   await loginAsMaster(page);
   await revealOlderRowsIfNeeded(page);
@@ -134,4 +159,58 @@ test("Verwaltung: Konten-Liste bietet Sperren und Löschen", async ({ page }) =>
   await expect(page.locator(".modal-msg")).toContainText("Kommentare");
   await expect(page.locator(".modal-msg")).toContainText("sperren");
   await page.locator('[data-modal="cancel"]').click();
+});
+
+test("Team-Austausch: jeder Fall behält seinen eigenen Kommentarentwurf", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+  await page.route("**/api/agis/features**", (route) => route.abort());
+  await page.route("**/api/applications/*/comments", (route) => route.fulfill({ json: { items: [] } }));
+
+  const openButtons = page.locator("[data-open-application]");
+  const firstId = await openButtons.first().getAttribute("data-open-application");
+  const secondId = await openButtons.nth(1).getAttribute("data-open-application");
+  expect(firstId).not.toBe(secondId);
+  const first = page.locator(`[data-open-application="${firstId}"]`);
+  const second = page.locator(`[data-open-application="${secondId}"]`);
+  const comment = page.getByRole("textbox", { name: "Kommentar zum ausgewählten Baugesuch" });
+
+  await first.click();
+  await page.locator(".team summary").click();
+  await comment.fill("Entwurf für das erste Baugesuch");
+  await second.click();
+  await expect(comment).toHaveValue("");
+  await comment.fill("Entwurf für das zweite Baugesuch");
+  await first.click();
+  await expect(comment).toHaveValue("Entwurf für das erste Baugesuch");
+  await second.click();
+  await expect(comment).toHaveValue("Entwurf für das zweite Baugesuch");
+});
+
+test("spät geladene Falldetails lassen eine begonnene Notiz unverändert", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+  await page.route("**/api/agis/features**", (route) => route.abort());
+
+  const opener = page.locator("[data-open-application]").first();
+  const id = await opener.getAttribute("data-open-application");
+  const requested = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route(`**/api/applications/${encodeURIComponent(id)}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    requested.resolve();
+    await release.promise;
+    await route.fulfill({ response, json: { ...body, note: "Servernotiz", assignee: "Testteam aus Detailantwort" } });
+  });
+
+  try {
+    await opener.click();
+    await requested.promise;
+    await page.getByRole("textbox", { name: "Interne Notiz" }).fill("Noch nicht gespeicherte Notiz");
+  } finally {
+    release.resolve();
+  }
+  await expect(page.getByRole("textbox", { name: "Zuständig" })).toHaveValue("Testteam aus Detailantwort");
+  await expect(page.getByRole("textbox", { name: "Interne Notiz" })).toHaveValue("Noch nicht gespeicherte Notiz");
 });
