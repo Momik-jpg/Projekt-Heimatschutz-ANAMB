@@ -114,3 +114,32 @@ test("Publikationen kurz nach Zürcher Mitternacht gelten auch auf einem UTC-Run
     else process.env.TZ = originalTimezone;
   }
 });
+
+test("ausdrücklich bezeichnete Auflage hat Vorrang vor einem Betriebszeitraum", () => {
+  const text = "Betriebszeit vom 1. November 2026 bis 31. März 2027. " +
+    "Öffentliche Auflage vom 7. Dezember bis und mit 5. Januar 2027.";
+  assert.deepEqual(extractPublicationDateRange(text), {
+    publicationDate: "2026-12-07", deadlineDate: "2027-01-05"
+  });
+  for (const referenceDate of ["2026-12-06T10:00:00.000Z", "2026-12-08T10:00:00.000Z"]) {
+    assert.deepEqual(normalizeImportedDates({
+      publicationDate: "2026-12-05", deadlineDate: "2027-01-05", text, referenceDate
+    }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-05" });
+  }
+});
+
+test("nach einem jahrfreien Beginn bleibt eine beschriftete Auflage auffindbar", () => {
+  assert.deepEqual(extractPublicationDateRange(
+    "Betriebszeit 1. November - 31. März. Auflagezeitraum: 07.12.2026–05.01.2027."
+  ), { publicationDate: "2026-12-07", deadlineDate: "2027-01-05" });
+});
+
+test("widersprüchliche Auflagebereiche werden nicht aus dem Text geraten", () => {
+  const text = "Auflage vom 7. Dezember 2026 bis 5. Januar 2027. " +
+    "Öffentliche Auflage vom 8. Dezember 2026 bis 6. Januar 2027.";
+  assert.deepEqual(extractPublicationDateRange(text), { publicationDate: "", deadlineDate: "" });
+  assert.deepEqual(normalizeImportedDates({
+    publicationDate: "2026-12-05", deadlineDate: "2027-01-05",
+    text, referenceDate: new Date("2026-12-08T09:00:00.000Z")
+  }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-05" });
+});

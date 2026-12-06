@@ -45,13 +45,7 @@ function explicitYear(value) {
   return Number(String(value ?? "").match(/20\d{2}/)?.[0] ?? 0);
 }
 
-export function extractPublicationDateRange(value) {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  const dashMatch = text.match(new RegExp(`(${datePartPattern})\\s*[–—-]\\s*(${datePartPattern})`, "i"));
-  const wordMatch = text.match(
-    new RegExp(`\\bvom\\b\\s*(${datePartPattern})[\\s\\S]{0,40}?\\bbis\\b(?:\\s+und\\s+mit)?\\s*(${datePartPattern})`, "i")
-  );
-  const match = dashMatch || wordMatch;
+function parseRangeMatch(match) {
   if (!match?.[1] || !match?.[2]) return { publicationDate: "", deadlineDate: "" };
 
   const startYear = explicitYear(match[1]);
@@ -71,6 +65,29 @@ export function extractPublicationDateRange(value) {
   return publicationDate && deadlineDate && publicationDate <= deadlineDate
     ? { publicationDate, deadlineDate }
     : { publicationDate: "", deadlineDate: "" };
+}
+
+export function extractPublicationDateRange(value) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  const labelled = new RegExp(
+    `\\b(?:öffentliche\\s+auflage|auflage(?:frist|zeitraum)?)\\s*[:–—-]?\\s*(?:vom\\s+)?` +
+    `(${datePartPattern})\\s*(?:[–—-]|bis(?:\\s+und\\s+mit)?)\\s*(${datePartPattern})`,
+    "gi"
+  );
+  const matches = [...text.matchAll(labelled)].map(parseRangeMatch);
+  if (matches.length) {
+    const first = matches[0];
+    const consistent = first.publicationDate && matches.every((range) =>
+      range.publicationDate === first.publicationDate && range.deadlineDate === first.deadlineDate
+    );
+    return consistent ? first : { publicationDate: "", deadlineDate: "" };
+  }
+
+  const dashMatch = text.match(new RegExp(`(${datePartPattern})\\s*[–—-]\\s*(${datePartPattern})`, "i"));
+  const wordMatch = text.match(
+    new RegExp(`\\bvom\\b\\s*(${datePartPattern})[\\s\\S]{0,40}?\\bbis\\b(?:\\s+und\\s+mit)?\\s*(${datePartPattern})`, "i")
+  );
+  return parseRangeMatch(dashMatch || wordMatch);
 }
 
 export function extractExplicitPublicationDate(value) {
