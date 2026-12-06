@@ -217,6 +217,8 @@ function wireEvents() {
   el.tbody.addEventListener("click", (event) => {
     if (event.target.closest("[data-reset-empty]")) {
       el.resetFilters.click();
+      // Rendering removes this button. Put the user back at the search field.
+      el.fltSearch.focus();
       return;
     }
     if (event.target.closest("[data-show-older]")) {

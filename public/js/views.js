@@ -222,7 +222,8 @@ function renderMunicipalityOptions() {
 function renderTable() {
   const rows = visibleItems();
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
-  el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
+  const resultLabel = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
+  if (el.resultCount.textContent !== resultLabel) el.resultCount.textContent = resultLabel;
 
   if (!rows.length) {
     el.tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">

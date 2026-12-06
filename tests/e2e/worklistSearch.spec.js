@@ -83,3 +83,38 @@ test("Eine Suche zeigt auch ältere Treffer ohne die Listenansicht umzustellen",
   await search.fill("");
   await expect(rows).toHaveCount(2);
 });
+
+test("Nach null Treffern setzt Zurücksetzen den Fokus wieder in die Suche", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin
+    ? route.fallback()
+    : route.abort());
+  await page.route("**/api/applications", (route) => route.fulfill({
+    json: {
+      items: [{
+        id: "demo-search-reset", municipality: "Baden", address: "Birkenweg 4",
+        projectType: "Umbau", publicationDate: new Date().toISOString().slice(0, 10),
+        workflowStatus: "new", reconciliationStatus: "municipality-only"
+      }]
+    }
+  }));
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  const search = page.locator("#fltSearch");
+  const rows = page.locator("#tbody tr[data-id]");
+  await expect(rows).toHaveCount(1);
+  await search.fill("nicht vorhanden");
+  const reset = page.locator("#tbody").getByRole("button", { name: "Filter zurücksetzen" });
+  await reset.focus();
+  await page.keyboard.press("Enter");
+  await expect(rows).toHaveCount(1);
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused({ timeout: 1200 });
+  await page.keyboard.type("Birkenweg");
+  await expect(rows.first()).toHaveAttribute("data-id", "demo-search-reset");
+  await expect(page.getByRole("status").filter({ hasText: "1 Baugesuch" })).toHaveCount(1);
+  await search.fill("nicht vorhanden");
+  await expect(page.getByRole("status").filter({ hasText: "0 Baugesuche" })).toHaveCount(1);
+});
