@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { waitForDemoOutput } from "../support/demoProcess.mjs";
 
-test("Lokale Demo: Login, fiktiver Fall und Browser ohne externe Quellen", async ({ page }) => {
+test("Lokale Demo: Fall bearbeiten, neu laden und externe Quellen blockieren", async ({ page }) => {
   const scratch = await mkdtemp(join(tmpdir(), "heimatschutz-demo-ui-"));
   const child = spawn(process.execPath, ["scripts/demo-local.mjs"], {
     env: { ...process.env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
@@ -38,6 +38,24 @@ test("Lokale Demo: Login, fiktiver Fall und Browser ohne externe Quellen", async
     await page.getByRole("button", { name: /Fall DEMO-001.*öffnen/ }).click();
     await expect(page.getByText("Fiktiver Fall: Gutachten zur Fassade vorbereiten.", { exact: false }).first()).toBeVisible();
     await expect(page.getByLabel("Demo-Hinweis")).toBeVisible();
+
+    const note = page.getByRole("textbox", { name: "Interne Notiz" });
+    const first = page.getByRole("button", { name: /Fall DEMO-001.*öffnen/ });
+    const second = page.getByRole("button", { name: /Fall DEMO-002.*öffnen/ });
+    const exampleNote = "Fiktive Prüfnotiz: Fassade mit den Plänen vergleichen.";
+    await note.fill(exampleNote);
+    const saved = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/api/applications/DEMO-001" &&
+      response.request().method() === "PATCH");
+    await page.locator("#saveBtn").click();
+    expect((await saved).ok()).toBe(true);
+
+    await second.click();
+    await expect(note).not.toHaveValue(exampleNote);
+
+    await page.reload();
+    await first.click();
+    await expect(note).toHaveValue(exampleNote);
 
     const blocked = await page.evaluate(() => fetch("https://demo.invalid/fixture")
       .then(() => false, () => true));

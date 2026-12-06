@@ -45,3 +45,26 @@ jobs:
       # Schwachstellen ab; reine Audit-Infos blockieren nicht.
       - name: Security audit
         run: npm audit --audit-level=moderate
+
+  demo-windows:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa/demo-local-review'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_SKIP_WEB_SERVER: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - run: npm ci
+      - run: node --test tests/demoLocal.test.js
+      - run: npx playwright install chromium
+      - run: npx playwright test tests/e2e/demoLocal.spec.js
