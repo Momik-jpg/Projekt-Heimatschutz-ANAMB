@@ -118,3 +118,43 @@ test("Nach null Treffern setzt Zurücksetzen den Fokus wieder in die Suche", asy
   await search.fill("nicht vorhanden");
   await expect(page.getByRole("status").filter({ hasText: "0 Baugesuche" })).toHaveCount(1);
 });
+
+test("Parzellensuche zeigt alle passenden Gesuche und ignoriert blosse Erwähnungen", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin
+    ? route.fallback()
+    : route.abort());
+  const published = new Date().toISOString().slice(0, 10);
+  await page.route("**/api/applications", (route) => route.fulfill({
+    json: {
+      items: [
+        { id: "parcel-first", municipality: "Baden", address: "Ahornweg 17", parcel: "7631, 8437" },
+        { id: "parcel-second", municipality: "Würenlos", address: "Buchenweg 29", parcel: "7631" },
+        { id: "parcel-address", municipality: "Baden", address: "Testweg 7631", parcel: "17631" },
+        { id: "parcel-mentioned", municipality: "Baden", address: "Blumenweg 12", description: "Parzelle 7631 erwähnt" }
+      ].map((item) => ({
+        ...item, projectType: "Umbau", publicationDate: published,
+        workflowStatus: "new", reconciliationStatus: "municipality-only"
+      }))
+    }
+  }));
+
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  const rows = page.locator("#tbody tr[data-id]");
+  const search = page.locator("#fltSearch");
+  await expect(rows).toHaveCount(4);
+  await expect(search).toHaveAccessibleDescription(/Parzelle 1234/);
+  await search.fill("Parzelle 7631");
+  await expect(rows).toHaveCount(2);
+  await expect(page.locator('[data-id="parcel-first"]')).toBeVisible();
+  await expect(page.locator('[data-id="parcel-second"]')).toBeVisible();
+  await search.fill("Baden Parzelle: 8437");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "parcel-first");
+  await expect(page.getByRole("status").filter({ hasText: "1 Baugesuch" })).toHaveCount(1);
+  await search.fill("Testweg 7631");
+  await expect(rows.first()).toHaveAttribute("data-id", "parcel-address");
+});

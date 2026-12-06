@@ -126,11 +126,25 @@ function worklistSearchForms(text) {
   };
 }
 
-function matchesFilters(item, searchTerms) {
+function worklistSearchQuery(search) {
+  const parcels = [];
+  const remaining = search.replace(/(?:^|\s)parzelle:?\s+(\d+[a-z]?)(?=\s|$)/gi, (_, parcel) => {
+    parcels.push(parcel.toLowerCase());
+    return " ";
+  });
+  return { parcels, searchTerms: remaining.split(/\s+/).filter(Boolean).map(worklistSearchForms) };
+}
+
+function matchesFilters(item, { parcels, searchTerms }) {
   if (state.selectedRegions.size > 0 && !state.selectedRegions.has(item.region)) return false;
   if (state.filters.municipality && item.municipality !== state.filters.municipality) return false;
   if (state.filters.protection && item.protectionStatus !== state.filters.protection) return false;
   if (state.filters.workflow && item.workflowStatus !== state.filters.workflow) return false;
+  if (parcels.length) {
+    // Parcel filters use the recorded field, not a number in free text or an address.
+    const recorded = String(item.parcel ?? "").toLowerCase().match(/\d+[a-z]?/g) ?? [];
+    if (!parcels.every((parcel) => recorded.includes(parcel))) return false;
+  }
   if (!searchTerms.length) return true;
   const searchable = worklistSearchForms(
     [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
@@ -149,9 +163,9 @@ function sortableValue(item, key) {
 }
 
 function visibleItems(referenceDate = new Date()) {
-  const searchTerms = state.filters.search.split(/\s+/).filter(Boolean).map(worklistSearchForms);
+  const query = worklistSearchQuery(state.filters.search);
   return activeItems(referenceDate)
-    .filter((item) => matchesTab(item) && matchesFilters(item, searchTerms))
+    .filter((item) => matchesTab(item) && matchesFilters(item, query))
     .slice()
     .sort((a, b) => {
       const av = sortableValue(a, state.sortKey);

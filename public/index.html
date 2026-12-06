@@ -218,7 +218,8 @@
           <span class="region-hint">Keine Auswahl zeigt alle Regionen.</span>
         </fieldset>
         <form class="filter-bar" onsubmit="return false">
-          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse"></label>
+          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse, Parzelle 1234" aria-describedby="worklistSearchHelp"></label>
+          <span id="worklistSearchHelp" class="sr-only">Für die Suche nach einer erfassten Parzellennummer gib zum Beispiel Parzelle 1234 ein.</span>
           <label class="fb-municipality"><span>Ort</span><select id="fltMun"><option value="">Alle Gemeinden</option></select></label>
           <label><span>AGIS-Treffer</span>
             <select id="fltProt">
