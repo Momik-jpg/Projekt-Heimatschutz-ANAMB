@@ -151,10 +151,15 @@ test("Parzellensuche zeigt alle passenden Gesuche und ignoriert blosse Erwähnun
   await expect(rows).toHaveCount(2);
   await expect(page.locator('[data-id="parcel-first"]')).toBeVisible();
   await expect(page.locator('[data-id="parcel-second"]')).toBeVisible();
-  await search.fill("Baden Parzelle: 8437");
+  await search.fill("Parzelle:7631");
+  await expect(rows).toHaveCount(2);
+  await search.fill("Baden Parzelle:7631, 8437");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute("data-id", "parcel-first");
   await expect(page.getByRole("status").filter({ hasText: "1 Baugesuch" })).toHaveCount(1);
+  await search.fill("Parzelle:7631, 17631");
+  await expect(page.getByText("Keine Baugesuche gefunden")).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "0 Baugesuche" })).toHaveCount(1);
   await search.fill("Testweg 7631");
   await expect(rows.first()).toHaveAttribute("data-id", "parcel-address");
 });
