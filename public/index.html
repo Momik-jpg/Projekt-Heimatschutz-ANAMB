@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
-  <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
   <noscript>
     <div class="noscript-banner" role="alert">
       Diese Anwendung benötigt JavaScript. Bitte aktivieren Sie JavaScript im Browser, um den Arbeitsplatz zu nutzen.
@@ -138,6 +137,7 @@
   </section>
 
   <div id="appShell" class="app hidden">
+    <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
     <!-- ============ Kopf ============ -->
     <header class="masthead">
       <div class="mast-util">
@@ -475,6 +475,13 @@
     </div>
     </main>
   </div>
+
+  <!-- Keep the startup notice after both shells so CSS can hide it when either shell opens. -->
+  <section id="startupNotice" class="startup-notice" aria-labelledby="startupTitle">
+    <h1 id="startupTitle">Arbeitsplatz wird geladen</h1>
+    <p role="status">Die Sitzung wird geprüft.</p>
+    <p>Wenn der Arbeitsplatz nicht erscheint, können Sie die <a href="./">Seite neu laden</a>.</p>
+  </section>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
