@@ -4,20 +4,8 @@ import { once } from "node:events";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import test from "node:test";
-
-const waitForOutput = async (child, getOutput) => {
-  for (let attempt = 0; attempt < 80; attempt++) {
-    const output = getOutput();
-    const address = output.match(/Lokale Demo: (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
-    const password = output.match(/Demo-Passwort: (\S+)/)?.[1];
-    if (address && password) return { address, password };
-    if (child.exitCode !== null) throw new Error("Demo stopped before reporting its address.");
-    await sleep(100);
-  }
-  throw new Error("Demo did not report a loopback address and login.");
-};
+import { waitForDemoOutput } from "./support/demoProcess.mjs";
 
 test("one-command demo isolates data and external integrations", { timeout: 15_000 }, async (context) => {
   const fixture = await mkdtemp(join(tmpdir(), "heimatschutz-demo-test-"));
@@ -49,7 +37,7 @@ test("one-command demo isolates data and external integrations", { timeout: 15_0
     await rm(fixture, { recursive: true, force: true });
   });
 
-  const { address, password } = await waitForOutput(child, () => output);
+  const { address, password } = await waitForDemoOutput(child, () => output);
   assert.notEqual(password, "not-the-demo-password");
   assert.notEqual(password, "never-use-this-test-value");
   const page = await fetch(address);
