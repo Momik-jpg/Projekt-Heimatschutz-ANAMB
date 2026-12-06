@@ -359,6 +359,7 @@
             <div class="btn-row">
               <button id="saveBtn" class="btn" type="submit">Entscheidung erfassen</button>
               <button id="clearBtn" class="btn ghost" type="button">Als erledigt markieren</button>
+              <span id="decisionPending" class="src-meta" role="status"></span>
             </div>
           </form>
 
@@ -366,8 +367,8 @@
             <summary>Team-Austausch (<span id="commentCount">0</span>)</summary>
             <div class="team-body">
               <div id="commentsList"></div>
-              <form class="comment-form" onsubmit="return false">
-                <textarea id="commentInput" placeholder="Zum Beispiel: Ich habe die Karte geprüft, bitte noch die Unterlagen vergleichen."></textarea>
+              <form class="comment-form">
+                <textarea id="commentInput" aria-label="Kommentar zum ausgewählten Baugesuch" placeholder="Zum Beispiel: Ich habe die Karte geprüft, bitte noch die Unterlagen vergleichen."></textarea>
                 <div class="btn-row"><button id="commentSubmit" class="btn" type="submit">Kommentar speichern</button></div>
               </form>
             </div>
@@ -482,7 +483,10 @@
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="js/core.js"></script>
   <script src="js/views.js"></script>
+  <script src="js/comments.js"></script>
+  <script src="js/decisions.js"></script>
   <script src="js/detail.js"></script>
+  <script src="js/refresh.js"></script>
   <script src="js/boot.js"></script>
 
 </body>
