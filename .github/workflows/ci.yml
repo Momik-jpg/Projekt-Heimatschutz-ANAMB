@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, qa/review-stack-15-25, qa/review-stack-15-27, qa/demo-local-review]
+    branches: [main, qa/review-stack-15-25, qa/review-stack-15-27, qa/demo-local-review, qa/heimatschutz-startup-search-2026-12-06]
   pull_request:
     branches: [main]
 

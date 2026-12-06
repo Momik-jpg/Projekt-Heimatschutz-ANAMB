@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 
 const MASTER = { username: "master", password: "E2ETestMaster123!" };
 
-async function loginAsMaster(page) {
-  await page.goto("/");
+async function loginAsMaster(page, { openPage = true } = {}) {
+  if (openPage) await page.goto("/");
   await expect(page.locator("#loginUsername")).toBeVisible();
   await page.locator("#loginUsername").fill(MASTER.username);
   await page.locator("#loginPassword").fill(MASTER.password);
@@ -22,7 +22,7 @@ test("Login: Formular sichtbar und Master-Login funktioniert", async ({ page }) 
   await expect(page.locator("#authShell")).toBeVisible();
   await expect(page.locator("#loginForm")).toBeVisible();
 
-  await loginAsMaster(page);
+  await loginAsMaster(page, { openPage: false });
   await revealOlderRowsIfNeeded(page);
 
   await expect(page.locator("#authShell")).toBeHidden();

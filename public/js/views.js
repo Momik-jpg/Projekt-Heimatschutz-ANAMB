@@ -140,8 +140,9 @@ function worklistSearchForms(text) {
 
 function worklistSearchQuery(search) {
   const parcels = [];
-  const remaining = search.replace(/(?:^|\s)parzelle:?\s+(\d+[a-z]?)(?=\s|$)/gi, (_, parcel) => {
-    parcels.push(parcel.toLowerCase());
+  const parcelFilter = /(?:^|\s)parzelle(?:\s*:\s*|\s+)(\d+[a-z]?(?:\s*,\s*\d+[a-z]?)*)(?=\s|$)/gi;
+  const remaining = search.replace(parcelFilter, (_, list) => {
+    for (const parcel of list.split(",")) parcels.push(parcel.trim().toLowerCase());
     return " ";
   });
   return { parcels, searchTerms: remaining.split(/\s+/).filter(Boolean).map(worklistSearchForms) };

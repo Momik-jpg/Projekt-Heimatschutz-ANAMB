@@ -220,7 +220,7 @@
         </fieldset>
         <form class="filter-bar" onsubmit="return false">
           <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse, Parzelle 1234" aria-describedby="worklistSearchHelp"></label>
-          <span id="worklistSearchHelp" class="sr-only">Für die Suche nach einer erfassten Parzellennummer gib zum Beispiel Parzelle 1234 ein.</span>
+          <span id="worklistSearchHelp" class="sr-only">Für die Suche nach einer erfassten Parzellennummer gib zum Beispiel Parzelle 1234 ein. Parzelle:1234, 5678 zeigt Gesuche, in denen beide Nummern erfasst sind.</span>
           <label class="fb-municipality"><span>Ort</span><select id="fltMun"><option value="">Alle Gemeinden</option></select></label>
           <label><span>AGIS-Treffer</span>
             <select id="fltProt">
@@ -484,7 +484,7 @@
   <!-- Keep the startup notice after both shells so CSS can hide it when either shell opens. -->
   <section id="startupNotice" class="startup-notice" aria-labelledby="startupTitle">
     <h1 id="startupTitle">Arbeitsplatz wird geladen</h1>
-    <p role="status">Die Sitzung wird geprüft.</p>
+    <p id="startupStatus" role="status">Die Sitzung wird geprüft.</p>
     <p>Wenn der Arbeitsplatz nicht erscheint, können Sie die <a href="./">Seite neu laden</a>.</p>
   </section>
 
