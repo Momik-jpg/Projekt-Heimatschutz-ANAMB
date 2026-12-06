@@ -146,6 +146,37 @@ tbody tr.unread .cell-app-title {
   outline-offset: 2px;
 }
 
+.startup-notice {
+  inline-size: calc(100% - 2rem);
+  max-inline-size: 36rem;
+  margin: clamp(1rem, 8vw, 4rem) auto;
+  padding: 1.25rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-lg);
+}
+
+.startup-notice h1 {
+  margin-block-start: 0;
+  font-size: 1.5rem;
+}
+
+.startup-notice a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+
+#authShell:not(.hidden) ~ .startup-notice,
+#appShell:not(.hidden) ~ .startup-notice {
+  display: none;
+}
+
+@media (scripting: none) {
+  .startup-notice { display: none; }
+}
+
 .noscript-banner {
   margin: 0;
   padding: 14px 20px;

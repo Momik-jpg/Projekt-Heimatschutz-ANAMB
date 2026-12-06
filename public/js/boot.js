@@ -519,19 +519,36 @@ async function maybeRevealMasterSetup() {
   }
 }
 
+const STARTUP_READ_TIMEOUT_MS = 12_000;
+
 async function restoreSession() {
-  await loadAuthConfig();
-  const remembered = localStorage.getItem(rememberedUsernameStorageKey);
-  if (remembered) el.loginUsername.value = remembered;
+  // Bound only the read-only startup checks. Never submit a login or
+  // infer an authenticated session when the server has not answered.
+  const startup = new AbortController();
+  const deadline = setTimeout(() => startup.abort(), STARTUP_READ_TIMEOUT_MS);
+  const { signal } = startup;
   try {
-    const payload = await requestJson("/api/auth/session", { skipSessionReset: true });
+    await loadAuthConfig(signal);
+    if (signal.aborted) throw signal.reason;
+
+    const remembered = localStorage.getItem(rememberedUsernameStorageKey);
+    if (remembered) el.loginUsername.value = remembered;
+    const payload = await requestJson("/api/auth/session", { skipSessionReset: true, signal });
+    clearTimeout(deadline);
     if (payload.authenticated && payload.user) {
       showAuthenticated(payload.user);
       await refreshAll();
       return;
     }
   } catch {
+    if (signal.aborted) {
+      el.startupTitle.textContent = "Arbeitsplatz nicht geladen";
+      el.startupStatus.textContent = "Zeitlimit für die Sitzungsprüfung erreicht.";
+      return;
+    }
     // Danach Login anzeigen.
+  } finally {
+    clearTimeout(deadline);
   }
   showLoggedOut();
   await maybeRevealMasterSetup();

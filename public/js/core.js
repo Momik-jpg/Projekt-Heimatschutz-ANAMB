@@ -102,6 +102,8 @@ function collectElements() {
   Object.assign(el, {
     authShell: $("#authShell"),
     appShell: $("#appShell"),
+    startupTitle: $("#startupTitle"),
+    startupStatus: $("#startupStatus"),
     loginForm: $("#loginForm"),
     loginUsername: $("#loginUsername"),
     loginPassword: $("#loginPassword"),
@@ -524,9 +526,10 @@ function uiPrompt(message, { title = "Eingabe", label = "", value = "", inputTyp
 }
 
 async function requestJson(url, options = {}) {
-  const { method = "GET", body, skipSessionReset = false } = options;
+  const { method = "GET", body, skipSessionReset = false, signal } = options;
   const headers = { Accept: "application/json" };
   const requestOptions = { method, headers, credentials: "same-origin" };
+  if (signal) requestOptions.signal = signal;
 
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -592,9 +595,9 @@ function turnstileToken(slotId) {
   return state.turnstileWidgets[slotId]?.token ?? "";
 }
 
-async function loadAuthConfig() {
+async function loadAuthConfig(signal) {
   try {
-    const config = await requestJson("/api/auth/config", { skipSessionReset: true });
+    const config = await requestJson("/api/auth/config", { skipSessionReset: true, signal });
     state.authConfig = config ?? state.authConfig;
   } catch {
     state.authConfig = { turnstile: { enabled: false, siteKey: "" } };
