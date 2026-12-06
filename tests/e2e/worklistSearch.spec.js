@@ -39,3 +39,47 @@ test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ pag
   await search.fill("");
   await expect(rows).toHaveCount(5);
 });
+
+test("Eine Suche zeigt auch ältere Treffer ohne die Listenansicht umzustellen", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin
+    ? route.fallback()
+    : route.abort());
+  const ago = (days) => new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  await page.route("**/api/applications", (route) => route.fulfill({
+    json: {
+      items: [
+        { id: "demo-recent", address: "Wiesenweg 2", publicationDate: ago(1) },
+        { id: "demo-older", address: "Sonnenweg 3", publicationDate: ago(20) }
+      ].map((item) => ({
+        ...item, municipality: "Baden", projectType: "Umbau",
+        workflowStatus: "new", reconciliationStatus: "municipality-only"
+      }))
+    }
+  }));
+
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  const rows = page.locator("#tbody tr[data-id]");
+  const showOlder = page.getByRole("button", { name: /Mehr anzeigen/ });
+  const search = page.locator("#fltSearch");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "demo-recent");
+  await expect(showOlder).toBeVisible();
+  await search.fill("Sonnenweg");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "demo-older");
+  await expect(search).toBeFocused();
+  await expect(showOlder).toBeHidden();
+  await search.fill("");
+  await expect(rows).toHaveCount(1);
+  await expect(showOlder).toBeVisible();
+  await showOlder.click();
+  await expect(rows).toHaveCount(2);
+  await search.fill("Wiesenweg");
+  await expect(rows).toHaveCount(1);
+  await search.fill("");
+  await expect(rows).toHaveCount(2);
+});

@@ -195,7 +195,6 @@ function wireEvents() {
 
   el.fltSearch.addEventListener("input", (event) => {
     state.filters.search = event.target.value;
-    state.showOlder = false;
     renderTable();
   });
   el.fltMun.addEventListener("change", (event) => { state.filters.municipality = event.target.value; state.showOlder = false; renderTable(); });

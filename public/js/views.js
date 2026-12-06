@@ -233,8 +233,11 @@ function renderTable() {
     return;
   }
 
-  const recentRows = rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = rows.filter((item) => publicationAgeDays(item) > 14);
+  // A matching older case is a search result, not an item to hide under “More”.
+  // Keep the user's expansion choice intact for when they clear the search.
+  const searching = Boolean(state.filters.search.trim());
+  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item) <= 14);
+  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item) > 14);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";
