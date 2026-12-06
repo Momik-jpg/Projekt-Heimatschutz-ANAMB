@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch server/app.js",
     "start": "node server/app.js",
+    "demo": "node scripts/demo-local.mjs",
     "test": "node --test",
     "lint": "biome lint --error-on-warnings server public scripts tests",
     "lint:all": "npm run lint",
