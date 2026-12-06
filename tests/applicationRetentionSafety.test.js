@@ -68,6 +68,32 @@ test("Fälle 31 Tage nach Publikation werden mit Team-Daten archiviert statt gel
   }
 });
 
+test("Automatische Archivierung wartet auf das Ende einer späteren belegten Frist", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repository = createApplicationsRepository(db);
+    repository.importItems([
+      importedItem("BG-LATE", { publicationDate: "2026-12-05", deadlineDate: "2027-01-21" }),
+      importedItem("BG-INFERRED", {
+        publicationDate: "2026-12-05", deadlineDate: "2027-01-21", deadlineProvenance: "derived-rule"
+      }),
+      importedItem("BG-RECENT", { publicationDate: "2027-01-02", deadlineDate: "2027-01-10" })
+    ], "2027-01-02T08:00:00.000Z");
+
+    const archiveAt = (referenceDate) => repository.archiveExpiredApplications({ referenceDate: new Date(referenceDate) });
+    assert.equal(archiveAt("2027-01-06T11:00:00.000Z"), 1);
+    assert.equal(repository.getById("BG-LATE").workflowStatus, "new");
+    assert.equal(repository.getById("BG-INFERRED").workflowStatus, "archived");
+    assert.equal(archiveAt("2027-01-21T22:59:00.000Z"), 0);
+    assert.equal(repository.getById("BG-LATE").workflowStatus, "new");
+    assert.equal(archiveAt("2027-01-21T23:00:00.000Z"), 1);
+    assert.equal(repository.getById("BG-LATE").workflowStatus, "archived");
+    assert.equal(repository.getById("BG-RECENT").workflowStatus, "new");
+  } finally {
+    db.close();
+  }
+});
+
 test("Fälle ohne Publikationsdatum werden nicht automatisch archiviert", () => {
   const db = createDatabase(":memory:", { seedDemoApplications: false });
   try {
