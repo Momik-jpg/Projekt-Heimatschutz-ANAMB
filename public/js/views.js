@@ -241,7 +241,27 @@ function updateCaseListHint(olderRows = []) {
   if (el.caseListHint.textContent !== hint) el.caseListHint.textContent = hint;
 }
 
+function restoreWorklistFocus(previous, olderRows = []) {
+  if (!previous) return;
+  const id = previous.dataset.openApplication;
+  let target;
+  if (id !== undefined) {
+    target = el.tbody.querySelector(`[data-open-application="${CSS.escape(id)}"]`);
+    if (!target && !state.showOlder && olderRows.some((item) => item.id === id)) {
+      target = el.tbody.querySelector("[data-show-older]");
+    }
+  } else if (previous.hasAttribute("data-show-older")) {
+    target = el.tbody.querySelector("[data-show-older]");
+  } else if (previous.hasAttribute("data-reset-empty")) {
+    target = el.tbody.querySelector("[data-reset-empty]");
+  }
+  if (target) target.focus({ preventScroll: true });
+  else el.fltSearch.focus();
+}
+
 function renderTable() {
+  const activeElement = document.activeElement;
+  const previousFocus = el.tbody.contains(activeElement) ? activeElement : null;
   $$("#view-work th[data-sort]").forEach((header) => {
     if (header.dataset.sort === state.sortKey) {
       header.setAttribute("aria-sort", state.sortDir === 1 ? "ascending" : "descending");
@@ -260,6 +280,7 @@ function renderTable() {
       <button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>
     </div></td></tr>`;
     updateCaseListHint();
+    restoreWorklistFocus(previousFocus);
     return;
   }
 
@@ -300,6 +321,7 @@ function renderTable() {
     : "";
   el.tbody.innerHTML = `${recentMarkup}${olderControl}${olderMarkup}`;
   updateCaseListHint(olderRows);
+  restoreWorklistFocus(previousFocus, olderRows);
 }
 
 function recommendationTitle(item) {
