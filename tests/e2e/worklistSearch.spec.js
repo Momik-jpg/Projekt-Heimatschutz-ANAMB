@@ -158,3 +158,47 @@ test("Parzellensuche zeigt alle passenden Gesuche und ignoriert blosse Erwähnun
   await search.fill("Testweg 7631");
   await expect(rows.first()).toHaveAttribute("data-id", "parcel-address");
 });
+
+test("Schnellauswahl meldet den tatsächlich aktiven Filter nach Tastaturbedienung", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin
+    ? route.fallback()
+    : route.abort());
+  const published = new Date().toISOString().slice(0, 10);
+  await page.route("**/api/applications", (route) => route.fulfill({
+    json: {
+      items: [
+        { id: "fixture-protected", protectionStatus: "protected-point" },
+        { id: "fixture-no-hit", protectionStatus: "no-hit" }
+      ].map((item) => ({
+        ...item, municipality: "Baden", address: "Beispielweg 8", projectType: "Umbau",
+        publicationDate: published, workflowStatus: "new", reconciliationStatus: "municipality-only"
+      }))
+    }
+  }));
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+
+  const filters = page.getByRole("navigation", { name: "Schnellauswahl" });
+  const all = filters.getByRole("button", { name: /Arbeitsliste/ });
+  const protection = filters.getByRole("button", { name: /Schutztreffer/ });
+  const rows = page.locator("#tbody tr[data-id]");
+  await expect(rows).toHaveCount(2);
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(protection).toHaveAttribute("aria-pressed", "false");
+
+  await protection.focus();
+  await page.keyboard.press("Enter");
+  await expect(filters.getByRole("button", { name: /Schutztreffer/, pressed: true })).toBeFocused();
+  await expect(all).toHaveAttribute("aria-pressed", "false");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "fixture-protected");
+
+  await all.focus();
+  await page.keyboard.press("Space");
+  await expect(filters.getByRole("button", { name: /Arbeitsliste/, pressed: true })).toBeFocused();
+  await expect(protection).toHaveAttribute("aria-pressed", "false");
+  await expect(rows).toHaveCount(2);
+});

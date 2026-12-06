@@ -170,7 +170,9 @@ function wireEvents() {
       state.activeTab = button.dataset.tab;
       state.showOlder = false;
       $$(".tab").forEach((entry) => {
-        entry.classList.toggle("active", entry === button);
+        const active = entry === button;
+        entry.classList.toggle("active", active);
+        entry.setAttribute("aria-pressed", String(active));
       });
       if (state.selectedId && !visibleItems().some((item) => item.id === state.selectedId)) {
         state.selectedId = null;
