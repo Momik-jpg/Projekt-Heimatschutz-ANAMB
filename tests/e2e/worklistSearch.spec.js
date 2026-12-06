@@ -147,6 +147,7 @@ test("Parzellensuche zeigt alle passenden Gesuche und ignoriert blosse Erwähnun
   const search = page.locator("#fltSearch");
   await expect(rows).toHaveCount(4);
   await expect(search).toHaveAccessibleDescription(/Parzelle 1234/);
+  await expect(search).toHaveAccessibleDescription(/Parzellen 1234 und 5678/);
   await search.fill("Parzelle 7631");
   await expect(rows).toHaveCount(2);
   await expect(page.locator('[data-id="parcel-first"]')).toBeVisible();
@@ -157,6 +158,14 @@ test("Parzellensuche zeigt alle passenden Gesuche und ignoriert blosse Erwähnun
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute("data-id", "parcel-first");
   await expect(page.getByRole("status").filter({ hasText: "1 Baugesuch" })).toHaveCount(1);
+  await search.fill("Parzellen 7631 und 8437");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "parcel-first");
+  await search.fill("Baden Parzellen: 8437; 7631");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "parcel-first");
+  await search.fill("Parzellen 7631 und 17");
+  await expect(page.getByText("Keine Baugesuche gefunden")).toBeVisible();
   await search.fill("Parzelle:7631, 17631");
   await expect(page.getByText("Keine Baugesuche gefunden")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "0 Baugesuche" })).toHaveCount(1);

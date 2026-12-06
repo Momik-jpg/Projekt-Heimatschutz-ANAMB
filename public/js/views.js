@@ -141,9 +141,9 @@ function worklistSearchForms(text) {
 
 function worklistSearchQuery(search) {
   const parcels = [];
-  const parcelFilter = /(?:^|\s)parzelle(?:\s*:\s*|\s+)(\d+[a-z]?(?:\s*,\s*\d+[a-z]?)*)(?=\s|$)/gi;
+  const parcelFilter = /(?:^|\s)parzellen?(?:\s*:\s*|\s+)(\d+[a-z]?(?:(?:\s*[,;]\s*|\s+und\s+)\d+[a-z]?)*)(?=\s|$)/gi;
   const remaining = search.replace(parcelFilter, (_, list) => {
-    for (const parcel of list.split(",")) parcels.push(parcel.trim().toLowerCase());
+    for (const parcel of list.toLowerCase().match(/\d+[a-z]?/g) ?? []) parcels.push(parcel);
     return " ";
   });
   return { parcels, searchTerms: remaining.split(/\s+/).filter(Boolean).map(worklistSearchForms) };
