@@ -261,6 +261,9 @@ function wireEvents() {
   });
 
   el.syncBtn.addEventListener("click", async () => {
+    // Keep keyboard focus while guarding repeated clicks during the refresh.
+    if (el.syncBtn.getAttribute("aria-disabled") === "true") return;
+    el.syncBtn.setAttribute("aria-disabled", "true");
     el.syncBtn.classList.add("spin");
     try {
       await requestJson("/api/sync", { method: "POST" });
@@ -270,6 +273,7 @@ function wireEvents() {
       toast(error.message);
     } finally {
       el.syncBtn.classList.remove("spin");
+      el.syncBtn.removeAttribute("aria-disabled");
     }
   });
 
