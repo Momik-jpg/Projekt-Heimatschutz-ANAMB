@@ -95,4 +95,8 @@ test("parcel lookup finds every exact recorded plot without confusing street num
   assert.deepEqual(runWorklist({ items, search: "PARZELLE : 8437,7631 Baden" }), ["test-a"]);
   assert.deepEqual(runWorklist({ items, search: "Parzelle:7631a" }), ["test-d"]);
   assert.deepEqual(runWorklist({ items, search: "Parzelle:7631, 17631" }), []);
+  assert.deepEqual(runWorklist({ items, search: "Parzellen 7631 und 8437" }), ["test-a"]);
+  assert.deepEqual(runWorklist({ items, search: "Baden PARZELLEN: 8437 UND 7631" }), ["test-a"]);
+  assert.deepEqual(runWorklist({ items, search: "Parzellen 7631 und 17631" }), []);
+  assert.deepEqual(runWorklist({ items, search: "Parzellen:7631a" }), ["test-d"]);
 });
