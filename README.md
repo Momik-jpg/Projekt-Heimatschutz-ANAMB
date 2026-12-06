@@ -2,6 +2,11 @@
 
 Interne Webanwendung für den Heimatschutz Aargau zur Sichtung, Prüfung und Team-Bearbeitung von Baugesuchen.
 
+- **[Vorschau ohne Installation](docs/arbeitsliste-vorschau.md):** Die Arbeitsliste mit fiktiven Baugesuchen öffnen und an einem Suchbeispiel sehen, warum ein unklarer Standort manuell geprüft werden muss.
+- **[Benutzerhandbuch](docs/benutzerhandbuch.md):** Arbeitsliste, AGIS-Abgleich und interne Bearbeitung im Team.
+
+Die Anwendung unterstützt die Sichtung. Die Beispielansicht zeigt weder Live-Gesuche noch amtliche Fristen.
+
 ## Ziel
 
 Die Anwendung sammelt offizielle Baugesuchs-Publikationen, ordnet sie wenn möglich automatisch einem Standort zu und prüft den Fall gegen amtliche AGIS-Schutzdaten. Das Team sieht links die Arbeitsliste und rechts die fachliche Einschätzung, Karte und interne Bearbeitung.
