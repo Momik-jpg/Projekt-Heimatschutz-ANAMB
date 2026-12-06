@@ -75,3 +75,30 @@ test.describe("Startup ohne JavaScript", () => {
     await expect(page.getByRole("link", { name: "Seite neu laden" })).toBeHidden();
   });
 });
+
+for (const path of ["/api/auth/config", "/api/auth/session"]) {
+  test(`Startup: ein hängender Abruf zeigt nach der Wartefrist Neuladen an (${path})`, async ({ page }) => {
+    await page.clock.install();
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    const started = page.waitForRequest((request) => new URL(request.url()).pathname === path);
+    await page.route(`**${path}`, async (route) => {
+      await pending;
+      await route.abort().catch(() => {});
+    }, { times: 1 });
+    try {
+      await page.goto("/");
+      await started;
+      await expect(page.getByRole("heading", { name: "Arbeitsplatz wird geladen" })).toBeVisible();
+      await page.clock.fastForward(12001);
+      await expect(page.getByRole("heading", { name: "Arbeitsplatz nicht geladen" })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Zeitlimit für die Sitzungsprüfung erreicht." })).toBeVisible();
+      await expect(page.locator("#authShell")).toBeHidden();
+      await expect(page.locator("#appShell")).toBeHidden();
+    } finally {
+      release();
+    }
+    await page.getByRole("link", { name: "Seite neu laden" }).click();
+    await expect(page.locator("#loginUsername")).toBeVisible();
+  });
+}
