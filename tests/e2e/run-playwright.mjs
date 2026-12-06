@@ -1,6 +1,9 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { E2E_WEB_SERVER_ENV } from "../../playwright.config.js";
 import { findAvailablePort, waitForExpectedServer } from "./runnerSupport.mjs";
@@ -69,45 +72,60 @@ async function stopProcessTree(child) {
   }
 }
 
-const port = await findAvailablePort();
-const instanceId = randomUUID();
-const serverUrl = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ["server/app.js"], {
-  cwd: process.cwd(),
-  detached: !isWindows,
-  env: {
-    ...process.env,
-    ...E2E_WEB_SERVER_ENV,
-    PORT: String(port),
-    E2E_INSTANCE_ID: instanceId
-  },
-  stdio: ["ignore", "pipe", "pipe"]
-});
+async function runPlaywright(args) {
+  const port = await findAvailablePort();
+  const instanceId = randomUUID();
+  const serverUrl = `http://127.0.0.1:${port}`;
+  const directory = await mkdtemp(join(tmpdir(), "heimatschutz-e2e-"));
+  let server;
 
-pipePrefixed(server.stdout, "[E2E server]");
-pipePrefixed(server.stderr, "[E2E server]");
+  try {
+    server = spawn(process.execPath, ["server/app.js"], {
+      cwd: process.cwd(),
+      detached: !isWindows,
+      env: {
+        ...process.env,
+        ...E2E_WEB_SERVER_ENV,
+        PORT: String(port),
+        E2E_INSTANCE_ID: instanceId,
+        DATABASE_PATH: join(directory, "fixtures.sqlite")
+      },
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    pipePrefixed(server.stdout, "[E2E server]");
+    pipePrefixed(server.stderr, "[E2E server]");
 
-try {
-  await waitForExpectedServer({ child: server, serverUrl, instanceId });
-  const result = await runNodeChild(["node_modules/playwright/cli.js", "test"], {
-    cwd: process.cwd(),
-    env: {
-      ...process.env,
-      PLAYWRIGHT_SKIP_WEB_SERVER: "true",
-      E2E_PORT: String(port),
-      E2E_INSTANCE_ID: instanceId
-    },
-    stdio: "inherit"
-  });
-
-  if (result.signal) {
-    process.exitCode = 1;
-  } else {
-    process.exitCode = result.code ?? 1;
+    await waitForExpectedServer({ child: server, serverUrl, instanceId });
+    const result = await runNodeChild(["node_modules/playwright/cli.js", "test", ...args], {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        PLAYWRIGHT_SKIP_WEB_SERVER: "true",
+        E2E_PORT: String(port),
+        E2E_INSTANCE_ID: instanceId
+      },
+      stdio: "inherit"
+    });
+    return result.signal ? 1 : result.code ?? 1;
+  } finally {
+    if (server) await stopProcessTree(server);
+    await rm(directory, { recursive: true, force: true });
   }
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-} finally {
-  await stopProcessTree(server);
+}
+
+const args = process.argv.slice(2);
+// Every shard uses separate demo data and a fresh server. Keep production's
+// middleware unchanged rather than sharing one request budget across all specs.
+const suites = args.length > 0 ? [args] : [
+  ["--shard=1/2", "--output=test-results/shard-1"],
+  ["--shard=2/2", "--output=test-results/shard-2"]
+];
+for (const suite of suites) {
+  try {
+    const exitCode = await runPlaywright(suite);
+    if (exitCode !== 0) process.exitCode = exitCode;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }

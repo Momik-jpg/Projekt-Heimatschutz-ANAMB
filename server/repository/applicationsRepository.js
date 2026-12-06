@@ -14,6 +14,7 @@ import {
   normalizeMunicipality,
   sourceKindOf
 } from "../domain/sourceReconciliation.js";
+import { archiveExpiredByPublication } from "./applicationRetention.js";
 import { createSourceEvidenceReconciler } from "./applicationSourceEvidence.js";
 import { activeReconciliationCondition } from "./reconciliationFilters.js";
 
@@ -623,30 +624,8 @@ export function createApplicationsRepository(db) {
       }
     },
 
-    // Fälle werden 31 Tage nach der Publikation automatisch archiviert. Die
-    // 14-Tage-Einsprachefrist ist dann längst abgelaufen; die zusätzliche
-    // Pufferzeit hält Fälle noch sichtbar, bevor sie aus der aktiven Liste
-    // verschwinden. Ein Publikationsdatum ist erforderlich. Der vollständige
-    // Fall und alle Team-Daten bleiben erhalten (nur Statuswechsel).
     archiveExpiredApplications({ referenceDate = new Date() } = {}) {
-      const date = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
-
-      if (Number.isNaN(date.getTime())) {
-        return 0;
-      }
-
-      const referenceDateOnly = date.toISOString().slice(0, 10);
-      const archivedAt = date.toISOString();
-      const result = db.prepare(`
-        UPDATE applications
-        SET workflow_status = 'archived',
-            archived_at = ?,
-            updated_at = ?
-        WHERE IFNULL(publication_date, '') <> ''
-          AND workflow_status NOT IN ('cleared', 'archived')
-          AND date(publication_date, '+31 days') < date(?)
-      `).run(archivedAt, archivedAt, referenceDateOnly);
-      return result.changes ?? 0;
+      return archiveExpiredByPublication(db, referenceDate);
     },
 
     getDashboard({ referenceDate = new Date() } = {}) {

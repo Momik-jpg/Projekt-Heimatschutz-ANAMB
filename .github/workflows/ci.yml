@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, qa/review-stack-15-25]
+    branches: [main, qa/review-stack-15-25, qa/review-stack-15-27]
   pull_request:
     branches: [main]
 

@@ -138,11 +138,25 @@ function worklistSearchForms(text) {
   };
 }
 
-function matchesFilters(item, searchTerms) {
+function worklistSearchQuery(search) {
+  const parcels = [];
+  const remaining = search.replace(/(?:^|\s)parzelle:?\s+(\d+[a-z]?)(?=\s|$)/gi, (_, parcel) => {
+    parcels.push(parcel.toLowerCase());
+    return " ";
+  });
+  return { parcels, searchTerms: remaining.split(/\s+/).filter(Boolean).map(worklistSearchForms) };
+}
+
+function matchesFilters(item, { parcels, searchTerms }) {
   if (state.selectedRegions.size > 0 && !state.selectedRegions.has(item.region)) return false;
   if (state.filters.municipality && item.municipality !== state.filters.municipality) return false;
   if (state.filters.protection && item.protectionStatus !== state.filters.protection) return false;
   if (state.filters.workflow && item.workflowStatus !== state.filters.workflow) return false;
+  if (parcels.length) {
+    // Parcel filters use the recorded field, not a number in free text or an address.
+    const recorded = String(item.parcel ?? "").toLowerCase().match(/\d+[a-z]?/g) ?? [];
+    if (!parcels.every((parcel) => recorded.includes(parcel))) return false;
+  }
   if (!searchTerms.length) return true;
   const searchable = worklistSearchForms(
     [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
@@ -161,9 +175,9 @@ function sortableValue(item, key) {
 }
 
 function visibleItems(referenceDate = new Date()) {
-  const searchTerms = state.filters.search.split(/\s+/).filter(Boolean).map(worklistSearchForms);
+  const query = worklistSearchQuery(state.filters.search);
   return activeItems(referenceDate)
-    .filter((item) => matchesTab(item) && matchesFilters(item, searchTerms))
+    .filter((item) => matchesTab(item) && matchesFilters(item, query))
     .slice()
     .sort((a, b) => {
       const av = sortableValue(a, state.sortKey);
@@ -181,6 +195,20 @@ function publicationAgeDays(item, referenceDate = new Date()) {
   return Number.isFinite(days) ? 0 - days : 0;
 }
 
+const zurichRetentionDate = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit"
+});
+
+function hasOpenRecordedDeadline(item, referenceDate) {
+  if (item.workflowStatus === "cleared" || item.deadlineProvenance !== "explicit") return false;
+  const deadline = item.deadlineDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline ?? "") || Number.isNaN(referenceDate.getTime())) return false;
+  const date = new Date(`${deadline}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== deadline) return false;
+  const parts = Object.fromEntries(zurichRetentionDate.formatToParts(referenceDate).map(({ type, value }) => [type, value]));
+  return deadline >= `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 function isActiveApplication(item, referenceDate = new Date()) {
   const inactiveReconciliationStatuses = new Set([
     "missing-publication",
@@ -193,7 +221,7 @@ function isActiveApplication(item, referenceDate = new Date()) {
   if (inactiveReconciliationStatuses.has(String(item.reconciliationStatus ?? ""))) return false;
   if (item.workflowStatus === "archived" || item.archivedAt) return false;
   if (!objectionDeadline(item)) return false;
-  return publicationAgeDays(item, referenceDate) <= 31;
+  return publicationAgeDays(item, referenceDate) <= 31 || hasOpenRecordedDeadline(item, referenceDate);
 }
 
 function activeItems(referenceDate = new Date()) {
@@ -271,7 +299,8 @@ function renderTable() {
   });
   const rows = visibleItems();
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
-  el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
+  const resultLabel = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
+  if (el.resultCount.textContent !== resultLabel) el.resultCount.textContent = resultLabel;
 
   if (!rows.length) {
     el.tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
@@ -284,8 +313,11 @@ function renderTable() {
     return;
   }
 
-  const recentRows = rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = rows.filter((item) => publicationAgeDays(item) > 14);
+  // A matching older case is a search result, not an item to hide under “More”.
+  // Keep the user's expansion choice intact for when they clear the search.
+  const searching = Boolean(state.filters.search.trim());
+  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item) <= 14);
+  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item) > 14);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";

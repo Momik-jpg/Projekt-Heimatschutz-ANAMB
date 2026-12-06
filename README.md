@@ -121,6 +121,12 @@ npm start
 
 Danach ist die Anwendung lokal unter [http://localhost:3000](http://localhost:3000) erreichbar.
 
+Die Browserprüfungen starten mit `npm run test:e2e` zwei getrennte Testläufe
+mit frischen Demo-Daten und jeweils einem eigenen lokalen Server. Die
+normalen Serverregeln bleiben dabei aktiv. Einzelne Prüfungen lassen sich
+mit `npm run test:e2e -- --grep "Tastaturfokus"` auswählen.
+
+
 Alternativ ohne Passwort in der Umgebung: `MASTER_ACCOUNT_PASSWORD` weglassen. Beim
 ersten Start erzeugt die App einen Einmal-Setup-Schlüssel. Ist SMTP konfiguriert,
 wird er an `MASTER_SETUP_EMAIL` gesendet. Ohne SMTP wird aus Sicherheitsgründen

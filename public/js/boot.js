@@ -171,7 +171,9 @@ function wireEvents() {
       state.activeTab = button.dataset.tab;
       state.showOlder = false;
       $$(".tab").forEach((entry) => {
-        entry.classList.toggle("active", entry === button);
+        const active = entry === button;
+        entry.classList.toggle("active", active);
+        entry.setAttribute("aria-pressed", String(active));
       });
       if (state.selectedId && !visibleItems().some((item) => item.id === state.selectedId)) {
         state.selectedId = null;
@@ -196,7 +198,6 @@ function wireEvents() {
 
   el.fltSearch.addEventListener("input", (event) => {
     state.filters.search = event.target.value;
-    state.showOlder = false;
     renderTable();
   });
   el.fltMun.addEventListener("change", (event) => { state.filters.municipality = event.target.value; state.showOlder = false; renderTable(); });
@@ -219,6 +220,8 @@ function wireEvents() {
   el.tbody.addEventListener("click", (event) => {
     if (event.target.closest("[data-reset-empty]")) {
       el.resetFilters.click();
+      // Rendering removes this button. Put the user back at the search field.
+      el.fltSearch.focus();
       return;
     }
     if (event.target.closest("[data-show-older]")) {

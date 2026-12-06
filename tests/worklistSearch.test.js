@@ -76,3 +76,18 @@ test("house numbers match the whole digit run and keep suffixes distinct", () =>
   assert.deepEqual(runWorklist({ items, search: "Mühlestrasse 12A" }), ["demo-b"]);
   assert.deepEqual(runWorklist({ items, search: "112a" }), ["demo-c"]);
 });
+
+test("parcel lookup finds every exact recorded plot without confusing street numbers", () => {
+  const items = [
+    { id: "test-a", municipality: "Baden", address: "Ahornweg 17", parcel: "7631, 8437" },
+    { id: "test-b", municipality: "Würenlos", address: "Buchenweg 29", parcel: "7631" },
+    { id: "test-c", municipality: "Baden", address: "Testweg 7631", parcel: "17631" },
+    { id: "test-d", municipality: "Baden", address: "Feldweg 10", parcel: "7631a" },
+    { id: "test-e", municipality: "Baden", address: "Blumenweg 12", description: "Parzelle 7631 erwähnt" }
+  ];
+  assert.deepEqual(runWorklist({ items, search: "Parzelle 7631" }), ["test-a", "test-b"]);
+  assert.deepEqual(runWorklist({ items, search: "Baden Parzelle: 8437" }), ["test-a"]);
+  assert.deepEqual(runWorklist({ items, search: "PARZELLE 7631A" }), ["test-d"]);
+  assert.deepEqual(runWorklist({ items, search: "Parzelle 17631" }), ["test-c"]);
+  assert.deepEqual(runWorklist({ items, search: "Testweg 7631" }), ["test-c"]);
+});

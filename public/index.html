@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
-  <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
   <noscript>
     <div class="noscript-banner" role="alert">
       Diese Anwendung benötigt JavaScript. Bitte aktivieren Sie JavaScript im Browser, um den Arbeitsplatz zu nutzen.
@@ -138,6 +137,7 @@
   </section>
 
   <div id="appShell" class="app hidden">
+    <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
     <!-- ============ Kopf ============ -->
     <header class="masthead">
       <div class="mast-util">
@@ -203,12 +203,12 @@
             <button id="syncBtn" class="icon-btn sm" type="button" title="Liste aktualisieren">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <span id="resultCount" class="count-tag">0 Baugesuche</span>
+            <span id="resultCount" class="count-tag" role="status">0 Baugesuche</span>
           </div>
         </div>
         <nav class="tabs" aria-label="Schnellauswahl">
-          <button class="tab active" data-tab="all" type="button">Arbeitsliste <span class="tab-count" data-count="all">0</span></button>
-          <button class="tab" data-tab="important" type="button">Schutztreffer <span class="tab-count" data-count="important">0</span></button>
+          <button class="tab active" data-tab="all" type="button" aria-pressed="true">Arbeitsliste <span class="tab-count" data-count="all">0</span></button>
+          <button class="tab" data-tab="important" type="button" aria-pressed="false">Schutztreffer <span class="tab-count" data-count="important">0</span></button>
         </nav>
         <fieldset class="region-filters">
           <legend class="region-label">Region</legend>
@@ -219,7 +219,8 @@
           <span class="region-hint">Keine Auswahl zeigt alle Regionen.</span>
         </fieldset>
         <form class="filter-bar" onsubmit="return false">
-          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse"></label>
+          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse, Parzelle 1234" aria-describedby="worklistSearchHelp"></label>
+          <span id="worklistSearchHelp" class="sr-only">Für die Suche nach einer erfassten Parzellennummer gib zum Beispiel Parzelle 1234 ein.</span>
           <label class="fb-municipality"><span>Ort</span><select id="fltMun"><option value="">Alle Gemeinden</option></select></label>
           <label><span>AGIS-Treffer</span>
             <select id="fltProt">
@@ -479,6 +480,13 @@
     </div>
     </main>
   </div>
+
+  <!-- Keep the startup notice after both shells so CSS can hide it when either shell opens. -->
+  <section id="startupNotice" class="startup-notice" aria-labelledby="startupTitle">
+    <h1 id="startupTitle">Arbeitsplatz wird geladen</h1>
+    <p role="status">Die Sitzung wird geprüft.</p>
+    <p>Wenn der Arbeitsplatz nicht erscheint, können Sie die <a href="./">Seite neu laden</a>.</p>
+  </section>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
