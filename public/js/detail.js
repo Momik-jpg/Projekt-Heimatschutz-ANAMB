@@ -121,6 +121,8 @@ async function requestOfficialMapFeatures(coordinates) {
 }
 
 function showMapFallback(message, status) {
+  mapState.locationKey = null;
+  disableExternalMapTiles();
   el.mapStatus.textContent = status;
   el.mapPrivacy?.classList.add("hidden");
   el.detailMap?.classList.add("hidden");
@@ -178,16 +180,20 @@ async function updateMap(item) {
     return;
   }
 
+  const locationKey = JSON.stringify([item.id, parsedCoordinates.east, parsedCoordinates.north]);
+  if (mapState.locationKey !== locationKey) {
+    // Remove the third-party layer before the map moves to a new location.
+    disableExternalMapTiles();
+    mapState.locationKey = locationKey;
+  }
   const latLng = [position.latitude, position.longitude];
   el.mapStatus.textContent = `Lokale Darstellung · ${formatSwissCoordinates(parsedCoordinates)}`;
-  el.mapPrivacy?.classList.toggle("hidden", mapState.externalTilesAllowed);
+  el.mapPrivacy?.classList.remove("hidden");
   el.mapFallback?.classList.add("hidden");
   el.detailMap?.classList.remove("hidden");
   mapState.marker.setIcon(createLocationMarkerIcon());
   mapState.marker.setLatLng(latLng).bindPopup(`<strong>${escapeHtml(item.municipality)}</strong><br>${escapeHtml(item.address)}`);
   map.setView(latLng, 17, { animate: false });
-  // Externe Kartenkacheln direkt beim Öffnen laden (kein manueller Klick nötig).
-  enableExternalMapTiles();
   clearMapOverlays();
   el.mapLegend?.classList.add("hidden");
   if (el.mapLegend) el.mapLegend.innerHTML = "";
@@ -239,23 +245,6 @@ function renderTimeline(item) {
       else if (index + 1 === rank) cls = "current";
       return `<div class="tl-step ${cls}"><div class="tl-rail"><span class="tl-node"></span><span class="tl-line"></span></div>
         <div class="tl-body"><div class="tl-t">${escapeHtml(step.title)}</div><div class="tl-m">${escapeHtml(step.meta)}</div></div></div>`;
-    })
-    .join("");
-}
-
-function renderComments() {
-  el.commentCount.textContent = String(state.comments.length);
-  if (!state.comments.length) {
-    el.commentsList.innerHTML = `<p class="src-meta">Noch keine Team-Kommentare.</p>`;
-    return;
-  }
-  el.commentsList.innerHTML = state.comments
-    .map((comment) => {
-      const own = comment.userId === state.currentUser?.id ? " own" : "";
-      return `<div class="comment${own}">
-        <div class="comment-meta"><span><strong>${escapeHtml(comment.userDisplayName || "Team")}</strong><span class="role">${escapeHtml(comment.userRole || "")}</span></span><time>${escapeHtml(formatDateTime(comment.createdAt))}</time></div>
-        <p>${escapeHtml(comment.message)}</p>
-      </div>`;
     })
     .join("");
 }
@@ -366,15 +355,18 @@ function preferredMunicipalitySourceLink(item) {
   return { url: "", label: "Gemeindequelle öffnen", name: "" };
 }
 
-function renderDetail() {
+function renderDetail(decisionFieldsBeforeRequest = null) {
+  renderApplicationCommentDraft();
   const item = state.items.find((entry) => entry.id === state.selectedId) ?? null;
   if (!item) {
+    setDisplayedDecision(null);
     el.detailEmpty.classList.remove("hidden");
     el.detailBody.classList.add("hidden");
     el.detailStatusBadge.textContent = "Keine Auswahl";
     el.detailHelper.textContent = "Entscheidung, Karte und interne Bearbeitung.";
     el.aiMeta?.classList.add("hidden");
     el.sourceEvidenceCard?.classList.add("hidden");
+    updateMap(null);
     return;
   }
 
@@ -414,49 +406,61 @@ function renderDetail() {
   el.recText.textContent = recommendationText(item);
   el.recBadge.className = `badge ${protection.cls}`;
   el.recBadge.textContent = protection.label;
-  el.dueBadge.className = `badge ${due.cls === "due-over" ? "danger" : due.cls === "due-soon" ? "warning" : "neutral"}`;
-  el.dueBadge.textContent = `Frist ${formatDate(item.deadlineDate)} · ${due.txt}`;
+  const recordedDeadline = formatDate(item.deadlineDate);
+  const hasRecordedDeadline = recordedDeadline !== "-";
+  const deadlineIsExplicit = item.deadlineProvenance === "explicit";
+  el.dueBadge.className = `badge ${hasRecordedDeadline && deadlineIsExplicit ? "neutral" : "warning"}`;
+  if (!hasRecordedDeadline) {
+    el.dueBadge.textContent = "Keine Frist im Datensatz";
+  } else if (deadlineIsExplicit) {
+    el.dueBadge.textContent = `Frist laut Datensatz: ${recordedDeadline}`;
+  } else {
+    el.dueBadge.textContent = "Frist im Datensatz unbestätigt";
+  }
   el.srcMeta.textContent = `Quelle: ${item.source || "Quelle ohne Namen"}${item.sourceReference ? ` · ${item.sourceReference}` : ""}`;
   renderAiMeta(item);
   renderSourceEvidence(item);
-  el.fWorkflow.value = item.workflowStatus in WORKFLOW ? item.workflowStatus : "new";
-  el.fAssignee.value = item.assignee || "";
-  el.fNote.value = item.note || "";
+  const saved = savedDecisionValues(item);
+  const draft = caseDecisionDrafts.get(item.id);
+  for (const [field, savedValue] of Object.entries(saved)) {
+    if (!decisionFieldsBeforeRequest) {
+      el[field].value = draft?.[field] ?? savedValue;
+    } else if (el[field].value === decisionFieldsBeforeRequest[field]) {
+      el[field].value = savedValue;
+    }
+  }
+  setDisplayedDecision(item.id, saved);
   renderTimeline(item);
   updateMap(item);
 }
 
-async function loadComments(applicationId) {
-  if (!applicationId) return;
-  el.commentsList.innerHTML = `<p class="src-meta">Team-Kommentare werden geladen.</p>`;
-  try {
-    const payload = await requestJson(`/api/applications/${encodeURIComponent(applicationId)}/comments`);
-    if (state.selectedId !== applicationId) return;
-    state.comments = payload.items ?? [];
-    renderComments();
-  } catch (error) {
-    el.commentsList.innerHTML = `<p class="src-meta">${escapeHtml(error.message)}</p>`;
-  }
-}
+let latestDetailRequest = 0;
 
 async function selectItem(id) {
+  const request = ++latestDetailRequest;
+  const isCurrent = () => request === latestDetailRequest && state.selectedId === id;
+  const reopeningSameCase = state.selectedId === id;
+  if (!reopeningSameCase) rememberCurrentCaseDecision();
   state.selectedId = id;
   const item = state.items.find((entry) => entry.id === id);
   const wasUnread = item && !item.isRead;
   if (wasUnread) item.isRead = true;
   renderTable();
-  renderDetail();
+  const decisionFieldsBeforeRequest = item ? savedDecisionValues(item) : null;
+  renderDetail(reopeningSameCase ? decisionFieldsBeforeRequest : null);
   loadComments(id);
   try {
     const detail = await requestJson(`/api/applications/${encodeURIComponent(id)}`);
-    if (state.selectedId === id) {
+    if (isCurrent()) {
       const current = state.items.find((entry) => entry.id === id);
-      const merged = { ...current, ...detail, isRead: current?.isRead ?? detail.isRead };
-      state.items = state.items.map((entry) => (entry.id === id ? merged : entry));
-      renderDetail();
+      if (!isOlderApplicationSnapshot(detail, current)) {
+        const merged = { ...current, ...detail, isRead: current?.isRead ?? detail.isRead };
+        state.items = state.items.map((entry) => (entry.id === id ? merged : entry));
+        renderDetail(decisionFieldsBeforeRequest);
+      }
     }
   } catch (error) {
-    toast(`Details konnten nicht geladen werden: ${error.message}`);
+    if (isCurrent()) toast(`Details konnten nicht geladen werden: ${error.message}`);
   }
   if (wasUnread) {
     try {
@@ -668,32 +672,63 @@ function renderKeys() {
   if (railCount) railCount.textContent = String(state.adminUsers.length + state.registrationKeys.filter((key) => !key.usedAt).length);
 }
 
-function renderAll() {
+function renderAll({ refreshDetails = true, decisionFieldsBeforeRequest = null } = {}) {
   renderMunicipalityOptions();
   updateTabCounts();
   renderDashboard();
   renderTable();
-  renderDetail();
+  if (refreshDetails) renderDetail(decisionFieldsBeforeRequest);
   renderSources();
   renderImportPane();
   renderKeys();
 }
 
-async function loadDashboard() {
-  state.dashboard = await requestJson("/api/dashboard");
-  state.syncStatus = state.dashboard.syncStatus ?? null;
-  state.sourceSummary = state.dashboard.municipalitySourcesSummary ?? state.sourceSummary;
-}
+let latestRefreshRequest = 0;
+let latestDashboardRequest = 0;
+let latestAdminRequest = 0;
 
-async function loadApplications() {
-  const payload = await requestJson("/api/applications");
-  state.items = payload.items ?? [];
-  if (state.selectedId && !state.items.some((item) => item.id === state.selectedId)) {
-    state.selectedId = null;
+const isLatestRefresh = (request) => request === null || request === latestRefreshRequest;
+
+async function loadDashboard(refresh = null) {
+  const request = ++latestDashboardRequest;
+  const stamp = sessionReadStamp();
+  const current = () => request === latestDashboardRequest && isLatestRefresh(refresh) && isCurrentSession(stamp);
+  try {
+    const dashboard = await requestJson("/api/dashboard");
+    if (!current()) return;
+    state.dashboard = dashboard;
+    state.syncStatus = dashboard.syncStatus ?? null;
+    state.sourceSummary = dashboard.municipalitySourcesSummary ?? state.sourceSummary;
+  } catch (error) {
+    if (current()) throw error;
   }
 }
 
-async function loadAdminData() {
+let latestApplicationsRequest = 0;
+
+async function loadApplications() {
+  const request = ++latestApplicationsRequest;
+  const stamp = decisionListReadStamp();
+  const payload = await requestJson("/api/applications");
+  if (request !== latestApplicationsRequest) return null;
+  const items = reconcileDecisionList(payload.items ?? [], stamp);
+  if (!items) return null;
+
+  const previous = state.items.find((item) => item.id === state.selectedId);
+  state.items = items;
+  if (state.selectedId && !state.items.some((item) => item.id === state.selectedId)) {
+    rememberCurrentCaseDecision();
+    state.selectedId = null;
+  }
+  return {
+    selectedId: state.selectedId,
+    detailRequest: latestDetailRequest,
+    decisionFieldsBeforeRequest: state.selectedId && previous ? savedDecisionValues(previous) : null
+  };
+}
+
+async function loadAdminData(refresh = null) {
+  const request = ++latestAdminRequest;
   if (!isMaster()) {
     state.municipalitySources = [];
     state.sourceCatalog = [];
@@ -701,6 +736,8 @@ async function loadAdminData() {
     state.adminUsers = [];
     return;
   }
+  const stamp = sessionReadStamp();
+  const current = () => request === latestAdminRequest && isLatestRefresh(refresh) && isCurrentSession(stamp);
   try {
     const [sources, keys, users, syncSettings] = await Promise.all([
       requestJson("/api/admin/municipality-sources"),
@@ -708,6 +745,7 @@ async function loadAdminData() {
       requestJson("/api/admin/users"),
       requestJson("/api/admin/sync-settings")
     ]);
+    if (!current()) return;
     state.municipalitySources = sources.items ?? [];
     state.sourceCatalog = sources.catalogItems ?? [];
     state.sourceReport = sources.report ?? null;
@@ -716,26 +754,27 @@ async function loadAdminData() {
     state.adminUsers = users.items ?? [];
     state.syncStatus = syncSettings.syncStatus ?? state.syncStatus;
   } catch (error) {
-    toast(error.message);
+    if (current()) toast(error.message);
   }
 }
 
 async function refreshAll() {
-  await Promise.all([loadDashboard(), loadApplications()]);
-  await loadAdminData();
-  renderAll();
-  if (state.selectedId) loadComments(state.selectedId);
-}
-
-async function patchSelectedApplication(changes, message) {
-  if (!state.selectedId) return;
-  const updated = await requestJson(`/api/applications/${encodeURIComponent(state.selectedId)}`, {
-    method: "PATCH",
-    body: changes
-  });
-  state.items = state.items.map((item) => (item.id === updated.id ? { ...item, ...updated } : item));
-  renderAll();
-  toast(message);
+  const request = ++latestRefreshRequest;
+  const stamp = sessionReadStamp();
+  const current = () => isLatestRefresh(request) && isCurrentSession(stamp);
+  try {
+    const [, previous] = await Promise.all([loadDashboard(request), loadApplications()]);
+    if (!previous || !current()) return;
+    await loadAdminData(request);
+    if (!current()) return;
+    // A refreshed list must not overwrite a local edit or redraw a different
+    // case that was opened or saved while the administration data was loading.
+    const refreshDetails = previous.selectedId === state.selectedId && previous.detailRequest === latestDetailRequest;
+    renderAll({ refreshDetails, decisionFieldsBeforeRequest: previous.decisionFieldsBeforeRequest });
+    if (state.selectedId) loadComments(state.selectedId);
+  } catch (error) {
+    if (current()) throw error;
+  }
 }
 
 function nextOpen() {
@@ -743,9 +782,13 @@ function nextOpen() {
   if (!open.length) return;
   const index = open.findIndex((item) => item.id === state.selectedId);
   const next = open[(index + 1) % open.length];
+  const rowSelector = `tr[data-id="${CSS.escape(next.id)}"]`;
+  if (!$(rowSelector, el.tbody) && $("[data-show-older]", el.tbody)) {
+    // The next result may be in the collapsed older group.
+    state.showOlder = true;
+  }
   selectItem(next.id);
-  const row = $(`#tbody tr[data-id="${CSS.escape(next.id)}"]`);
-  row?.scrollIntoView({ block: "center" });
+  $(rowSelector, el.tbody)?.scrollIntoView({ block: "center" });
 }
 
 function switchView(view) {

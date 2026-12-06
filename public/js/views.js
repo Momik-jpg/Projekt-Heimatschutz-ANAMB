@@ -1,17 +1,29 @@
 function showLoggedOut() {
-  state.currentUser = null;
+  setSessionUser(null);
   state.items = [];
   state.selectedId = null;
+  state.dashboard = null;
+  state.syncStatus = null;
+  state.municipalitySources = [];
+  state.sourceCatalog = [];
+  state.sourceReport = null;
+  state.sourceSummary = null;
+  state.registrationKeys = [];
+  state.adminUsers = [];
+  if (el.keysBody) el.keysBody.textContent = "";
+  resetApplicationComments();
+  resetApplicationDecisionDrafts();
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.loginTotpField?.classList.add("hidden");
   el.appShell?.classList.add("hidden");
   el.authShell?.classList.remove("hidden");
   showAuthPanel("login");
+  updateMap(null);
 }
 
 function showAuthenticated(user) {
-  state.currentUser = user;
+  setSessionUser(user);
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.sessionUserName.textContent = user?.displayName ?? "-";
@@ -87,14 +99,14 @@ function dueMeta(item) {
   const workflow = item.workflowStatus;
   const days = daysUntil(objectionDeadline(item));
   if (workflow === "cleared" || workflow === "archived") return { cls: "due-ok", txt: "abgeschlossen", days };
-  if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Frist fehlt", days };
+  if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Kein internes Prüfdatum", days };
   if (days <= 0) return { cls: "due-over", txt: formatDueRelative(days), days };
   if (days <= 5) return { cls: "due-soon", txt: formatDueRelative(days), days };
   return { cls: "due-ok", txt: formatDueRelative(days), days };
 }
 
 function _isOverdue(item) {
-  // Überfällig = offener Fall mit Frist in der Vergangenheit.
+  // Überfällig = offener Fall mit internem Prüfdatum in der Vergangenheit.
   // Abgeschlossene/archivierte Fälle gelten nicht als überfällig.
   if (item.workflowStatus === "cleared" || item.workflowStatus === "archived") return false;
   const days = daysUntil(objectionDeadline(item));
@@ -116,17 +128,26 @@ function matchesTab(item) {
   return true;
 }
 
-function matchesFilters(item) {
+const municipalityCollator = new Intl.Collator("de-CH", { sensitivity: "base" });
+
+function worklistSearchForms(text) {
+  const decomposed = text.toLowerCase().normalize("NFD").replaceAll("ß", "ss");
+  return {
+    plain: decomposed.replace(/\p{M}/gu, ""),
+    expanded: decomposed.replace(/([aou])\u0308/g, "$1e").replace(/\p{M}/gu, "")
+  };
+}
+
+function matchesFilters(item, searchTerms) {
   if (state.selectedRegions.size > 0 && !state.selectedRegions.has(item.region)) return false;
   if (state.filters.municipality && item.municipality !== state.filters.municipality) return false;
   if (state.filters.protection && item.protectionStatus !== state.filters.protection) return false;
   if (state.filters.workflow && item.workflowStatus !== state.filters.workflow) return false;
-  const q = state.filters.search.toLowerCase();
-  if (!q) return true;
-  const hay = [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
+  if (!searchTerms.length) return true;
+  const searchable = worklistSearchForms(
+    [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
+  );
+  return searchTerms.every((term) => searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded));
 }
 
 function sortableValue(item, key) {
@@ -135,24 +156,24 @@ function sortableValue(item, key) {
 }
 
 function visibleItems(referenceDate = new Date()) {
+  const searchTerms = state.filters.search.split(/\s+/).filter(Boolean).map(worklistSearchForms);
   return activeItems(referenceDate)
-    .filter((item) => matchesTab(item) && matchesFilters(item))
+    .filter((item) => matchesTab(item) && matchesFilters(item, searchTerms))
     .slice()
     .sort((a, b) => {
       const av = sortableValue(a, state.sortKey);
       const bv = sortableValue(b, state.sortKey);
-      if (av < bv) return -1 * state.sortDir;
-      if (av > bv) return 1 * state.sortDir;
+      const order = state.sortKey === "municipality"
+        ? municipalityCollator.compare(av, bv)
+        : av < bv ? -1 : av > bv ? 1 : 0;
+      if (order) return order * state.sortDir;
       return String(a.id).localeCompare(String(b.id));
     });
 }
 
 function publicationAgeDays(item, referenceDate = new Date()) {
-  if (!item.publicationDate) return 0;
-  const published = new Date(`${item.publicationDate}T00:00:00`);
-  if (Number.isNaN(published.getTime())) return 0;
-  const today = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
-  return Math.floor((today.getTime() - published.getTime()) / 86400000);
+  const days = daysUntil(item.publicationDate, referenceDate);
+  return Number.isFinite(days) ? 0 - days : 0;
 }
 
 function isActiveApplication(item, referenceDate = new Date()) {
@@ -202,7 +223,27 @@ function renderMunicipalityOptions() {
   el.fltMun.value = selected;
 }
 
+function updateCaseListHint(olderRows = []) {
+  if (!el.caseListHint) return;
+  const id = state.selectedId;
+  const outsideList = id && !el.tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+  let hint = "";
+  if (outsideList) {
+    hint = !state.showOlder && olderRows.some((item) => item.id === id)
+      ? "Dieser Fall ist unter «Mehr anzeigen» bei den älteren Publikationen."
+      : "Dieser Fall ist in der aktuellen Liste ausgeblendet.";
+  }
+  if (el.caseListHint.textContent !== hint) el.caseListHint.textContent = hint;
+}
+
 function renderTable() {
+  $$("#view-work th[data-sort]").forEach((header) => {
+    if (header.dataset.sort === state.sortKey) {
+      header.setAttribute("aria-sort", state.sortDir === 1 ? "ascending" : "descending");
+    } else {
+      header.removeAttribute("aria-sort");
+    }
+  });
   const rows = visibleItems();
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
   el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
@@ -213,6 +254,7 @@ function renderTable() {
       <p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>
       <button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>
     </div></td></tr>`;
+    updateCaseListHint();
     return;
   }
 
@@ -252,6 +294,7 @@ function renderTable() {
     ? `<tr class="older-control-row"><td colspan="5"><button class="show-older" type="button" data-show-older aria-expanded="${state.showOlder}">${state.showOlder ? "Ältere Publikationen ausblenden" : `Mehr anzeigen · ${olderRows.length} vor über 14 Tagen publiziert`}</button></td></tr>`
     : "";
   el.tbody.innerHTML = `${recentMarkup}${olderControl}${olderMarkup}`;
+  updateCaseListHint(olderRows);
 }
 
 function recommendationTitle(item) {
@@ -547,17 +590,24 @@ function ensureMap() {
   return mapState.instance;
 }
 
-function enableExternalMapTiles() {
-  const map = ensureMap();
-  if (!map || !window.L) return;
-  mapState.externalTilesAllowed = true;
-  if (!mapState.tileLayer) {
-    mapState.tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
+function disableExternalMapTiles() {
+  mapState.tileLayer?.remove();
+  mapState.tileLayer = null;
+  if (el.loadExternalMap) el.loadExternalMap.setAttribute("aria-pressed", "false");
+}
+
+function toggleExternalMapTiles() {
+  const map = mapState.instance;
+  if (!map || !window.L || !mapState.locationKey) return;
+  if (mapState.tileLayer) {
+    disableExternalMapTiles();
+    return;
   }
-  el.mapPrivacy?.classList.add("hidden");
+  mapState.tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap"
+  }).addTo(map);
+  if (el.loadExternalMap) el.loadExternalMap.setAttribute("aria-pressed", "true");
 }
 
 function createLocationMarkerIcon() {
