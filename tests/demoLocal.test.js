@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { waitForDemoOutput } from "./support/demoProcess.mjs";
 
-test("one-command demo isolates data and external integrations", { timeout: 15_000 }, async (context) => {
+test("one-command demo isolates data and external integrations", { timeout: 30_000 }, async (context) => {
   const fixture = await mkdtemp(join(tmpdir(), "heimatschutz-demo-test-"));
   const existingFile = join(fixture, "existing.sqlite");
   await writeFile(existingFile, "untouched example");

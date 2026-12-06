@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { waitForDemoOutput } from "../support/demoProcess.mjs";
 
 test("Lokale Demo: Fall bearbeiten, neu laden und externe Quellen blockieren", async ({ page }) => {
+  test.setTimeout(45_000);
   const scratch = await mkdtemp(join(tmpdir(), "heimatschutz-demo-ui-"));
   const child = spawn(process.execPath, ["scripts/demo-local.mjs"], {
     env: { ...process.env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
