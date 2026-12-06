@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { setImmediate } from "node:timers/promises";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../public/js/detail.js", import.meta.url), "utf8");
+const source = ["detail.js", "refresh.js"]
+  .map((name) => readFileSync(new URL(`../public/js/${name}`, import.meta.url), "utf8"))
+  .join("\n");
 
 function createHarness() {
   const requests = [];

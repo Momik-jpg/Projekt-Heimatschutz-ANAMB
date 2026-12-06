@@ -11,7 +11,7 @@ function fixture() {
     resetApplicationComments() {},
     resetApplicationDecisionDrafts() {}
   });
-  for (const name of ["core.js", "views.js", "detail.js"]) {
+  for (const name of ["core.js", "views.js", "detail.js", "refresh.js"]) {
     const uri = new URL("../public/js/" + name, import.meta.url);
     vm.runInContext(readFileSync(uri, "utf8"), context, { filename: name });
   }
