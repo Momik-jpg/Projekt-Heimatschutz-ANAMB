@@ -101,6 +101,16 @@ U: Uerkheim*, Unterkulm
 W: Wallbach, Wegenstetten, Wiliberg, Wohlen, Woelflinswil, Wuerenlingen
 Z: Zeihen, Zofingen*, Zuzgen
 
+## Lokale Demo mit fiktiven Fällen
+
+Nach `npm ci` genügt `npm run demo` (Node.js 24). Das Terminal zeigt
+die lokale Adresse und ein zufälliges Passwort für `master`. Die Demo
+lädt nur fiktive Fälle in eine temporäre Datenbank und ist nur vom
+selben Computer erreichbar. Live-Sync, Mail und externe Kartendaten
+sind deaktiviert; Einstellungen aus der Shell werden nicht übernommen.
+Ctrl+C beendet die Demo und entfernt die Beispieldaten. Die
+vorhandene Anwendungsdatenbank bleibt unberührt.
+
 ## Lokal starten
 
 Voraussetzung:
