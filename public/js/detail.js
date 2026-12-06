@@ -414,8 +414,17 @@ function renderDetail() {
   el.recText.textContent = recommendationText(item);
   el.recBadge.className = `badge ${protection.cls}`;
   el.recBadge.textContent = protection.label;
-  el.dueBadge.className = `badge ${due.cls === "due-over" ? "danger" : due.cls === "due-soon" ? "warning" : "neutral"}`;
-  el.dueBadge.textContent = `Frist ${formatDate(item.deadlineDate)} · ${due.txt}`;
+  const recordedDeadline = formatDate(item.deadlineDate);
+  const hasRecordedDeadline = recordedDeadline !== "-";
+  const deadlineIsExplicit = item.deadlineProvenance === "explicit";
+  el.dueBadge.className = `badge ${hasRecordedDeadline && deadlineIsExplicit ? "neutral" : "warning"}`;
+  if (!hasRecordedDeadline) {
+    el.dueBadge.textContent = "Keine Frist im Datensatz";
+  } else if (deadlineIsExplicit) {
+    el.dueBadge.textContent = `Frist laut Datensatz: ${recordedDeadline}`;
+  } else {
+    el.dueBadge.textContent = "Frist im Datensatz unbestätigt";
+  }
   el.srcMeta.textContent = `Quelle: ${item.source || "Quelle ohne Namen"}${item.sourceReference ? ` · ${item.sourceReference}` : ""}`;
   renderAiMeta(item);
   renderSourceEvidence(item);
@@ -743,9 +752,13 @@ function nextOpen() {
   if (!open.length) return;
   const index = open.findIndex((item) => item.id === state.selectedId);
   const next = open[(index + 1) % open.length];
+  const rowSelector = `tr[data-id="${CSS.escape(next.id)}"]`;
+  if (!$(rowSelector, el.tbody) && $("[data-show-older]", el.tbody)) {
+    // The next result may be in the collapsed older group.
+    state.showOlder = true;
+  }
   selectItem(next.id);
-  const row = $(`#tbody tr[data-id="${CSS.escape(next.id)}"]`);
-  row?.scrollIntoView({ block: "center" });
+  $(rowSelector, el.tbody)?.scrollIntoView({ block: "center" });
 }
 
 function switchView(view) {

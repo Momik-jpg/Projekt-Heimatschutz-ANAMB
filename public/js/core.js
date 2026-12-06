@@ -152,7 +152,9 @@ function collectElements() {
     fltWf: $("#fltWf"),
     resetFilters: $("#resetFilters"),
     tbody: $("#tbody"),
+    detailHeading: $("#detailHeading"),
     detailHelper: $("#detailHelper"),
+    caseListHint: $("#caseListHint"),
     detailStatusBadge: $("#detailStatusBadge"),
     detailEmpty: $("#detailEmpty"),
     detailBody: $("#detailBody"),
@@ -267,11 +269,8 @@ function daysUntil(value) {
   return Math.ceil((target.getTime() - today.getTime()) / 86400000);
 }
 
-// Massgebliche Einsprachefrist: 14 Tage ab Publikation. Im Kanton Aargau ist
-// eine Einsprache nach diesem Fenster praktisch nicht mehr möglich, darum gilt
-// diese aus dem Publikationsdatum abgeleitete Frist immer - auch wenn das
-// Amtsblatt einen anderen (längeren) Auflagezeitraum nennt. Ohne
-// Publikationsdatum bleibt sie leer ("Frist fehlt").
+// Das interne Prüfdatum dient nur der Priorisierung der Arbeitsliste.
+// Es ist keine amtliche Frist und ersetzt nicht die Prüfung der Publikation.
 const OBJECTION_PERIOD_DAYS = 14;
 
 function objectionDeadline(item) {
