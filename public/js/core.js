@@ -69,6 +69,7 @@ const state = {
   registrationKeys: [],
   adminUsers: [],
   syncStatus: null,
+  manualSync: null,
   authConfig: { turnstile: { enabled: false, siteKey: "" } },
   turnstileWidgets: {}
 };
@@ -77,6 +78,7 @@ let sessionEpoch = 0;
 
 function setSessionUser(user) {
   state.currentUser = user;
+  state.manualSync = null;
   sessionEpoch++;
 }
 
@@ -216,6 +218,8 @@ function collectElements() {
     srcSearch: $("#srcSearch"),
     srcBody: $("#srcBody"),
     runImport: $("#runImport"),
+    runImportLabel: $("#runImportLabel"),
+    syncRetryHint: $("#syncRetryHint"),
     runList: $("#runList"),
     keysBody: $("#keysBody"),
     toast: $("#toast")

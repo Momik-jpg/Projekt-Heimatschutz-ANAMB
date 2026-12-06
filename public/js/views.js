@@ -24,6 +24,7 @@ function showLoggedOut() {
 
 function showAuthenticated(user) {
   setSessionUser(user);
+  renderManualSyncControls();
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.sessionUserName.textContent = user?.displayName ?? "-";

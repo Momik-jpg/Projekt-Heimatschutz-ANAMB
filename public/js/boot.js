@@ -35,6 +35,53 @@ async function editSource(sourceId) {
   toast(payload.message || "Gemeindequelle gespeichert.");
 }
 
+function renderManualSyncControls() {
+  const sync = state.manualSync;
+  const pending = Boolean(sync?.refreshPending);
+  const running = Boolean(sync?.running);
+  for (const button of [el.syncBtn, el.runImport]) {
+    if (running) button.setAttribute("aria-disabled", "true");
+    else button.removeAttribute("aria-disabled");
+  }
+  el.syncBtn.classList.toggle("spin", running);
+  el.syncBtn.title = pending ? "Liste erneut laden" : "Liste aktualisieren";
+  el.runImportLabel.textContent = pending ? "Liste erneut laden" : "Import jetzt starten";
+  el.syncRetryHint.classList.toggle("hidden", !pending || running);
+}
+
+async function runManualSync(showImportMessage) {
+  if (state.manualSync?.running) return;
+  const stamp = sessionReadStamp();
+  const sync = state.manualSync ??= { running: false, refreshPending: false };
+  const retry = sync.refreshPending;
+  sync.running = true;
+  renderManualSyncControls();
+  try {
+    let payload;
+    if (!retry) {
+      payload = await requestJson("/api/sync", { method: "POST" });
+      if (!isCurrentSession(stamp)) return;
+      sync.refreshPending = true;
+    }
+    await refreshAll();
+    if (!isCurrentSession(stamp)) return;
+    sync.refreshPending = false;
+    toast(retry ? "Liste aktualisiert."
+      : (showImportMessage && payload?.message) || "Synchronisation abgeschlossen.");
+  } catch (error) {
+    if (isCurrentSession(stamp)) {
+      toast(sync.refreshPending
+        ? "Abgleich abgeschlossen. Anzeige konnte nicht neu geladen werden. Liste erneut laden."
+        : error.message);
+    }
+  } finally {
+    if (isCurrentSession(stamp)) {
+      sync.running = false;
+      renderManualSyncControls();
+    }
+  }
+}
+
 function wireEvents() {
   el.loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -260,35 +307,8 @@ function wireEvents() {
     });
   });
 
-  el.syncBtn.addEventListener("click", async () => {
-    // Keep keyboard focus while guarding repeated clicks during the refresh.
-    if (el.syncBtn.getAttribute("aria-disabled") === "true") return;
-    el.syncBtn.setAttribute("aria-disabled", "true");
-    el.syncBtn.classList.add("spin");
-    try {
-      await requestJson("/api/sync", { method: "POST" });
-      await refreshAll();
-      toast("Synchronisation abgeschlossen.");
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      el.syncBtn.classList.remove("spin");
-      el.syncBtn.removeAttribute("aria-disabled");
-    }
-  });
-
-  el.runImport.addEventListener("click", async () => {
-    busy(el.runImport, true, "Import läuft...");
-    try {
-      const payload = await requestJson("/api/sync", { method: "POST" });
-      await refreshAll();
-      toast(payload.message || "Import abgeschlossen.");
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      busy(el.runImport, false);
-    }
-  });
+  el.syncBtn.addEventListener("click", () => runManualSync(false));
+  el.runImport.addEventListener("click", () => runManualSync(true));
 
   el.saveBtn.closest("form").addEventListener("submit", async (event) => {
     event.preventDefault();
