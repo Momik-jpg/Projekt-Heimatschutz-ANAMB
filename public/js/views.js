@@ -118,8 +118,12 @@ function matchesTab(item) {
 
 const municipalityCollator = new Intl.Collator("de-CH", { sensitivity: "base" });
 
-function worklistSearchText(text) {
-  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+function worklistSearchForms(text) {
+  const decomposed = text.toLowerCase().normalize("NFD").replaceAll("ß", "ss");
+  return {
+    plain: decomposed.replace(/\p{M}/gu, ""),
+    expanded: decomposed.replace(/([aou])\u0308/g, "$1e").replace(/\p{M}/gu, "")
+  };
 }
 
 function matchesFilters(item, searchTerms) {
@@ -128,10 +132,10 @@ function matchesFilters(item, searchTerms) {
   if (state.filters.protection && item.protectionStatus !== state.filters.protection) return false;
   if (state.filters.workflow && item.workflowStatus !== state.filters.workflow) return false;
   if (!searchTerms.length) return true;
-  const searchable = worklistSearchText(
+  const searchable = worklistSearchForms(
     [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
   );
-  return searchTerms.every((term) => searchable.includes(term));
+  return searchTerms.every((term) => searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded));
 }
 
 function sortableValue(item, key) {
@@ -140,7 +144,7 @@ function sortableValue(item, key) {
 }
 
 function visibleItems(referenceDate = new Date()) {
-  const searchTerms = worklistSearchText(state.filters.search).split(/\s+/).filter(Boolean);
+  const searchTerms = state.filters.search.split(/\s+/).filter(Boolean).map(worklistSearchForms);
   return activeItems(referenceDate)
     .filter((item) => matchesTab(item) && matchesFilters(item, searchTerms))
     .slice()

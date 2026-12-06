@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ page }) => {
+test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ page, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin
+    ? route.fallback()
+    : route.abort());
   const published = new Date().toISOString().slice(0, 10);
   await page.route("**/api/applications", (route) => route.fulfill({
     json: {
@@ -23,6 +27,9 @@ test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ pag
 
   const search = page.locator("#fltSearch");
   await search.fill("  12   WURENLOS ");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute("data-id", "demo-101");
+  await search.fill("WUERENLOS Muehlestraße 12");
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute("data-id", "demo-101");
   await search.fill("Baden 17");

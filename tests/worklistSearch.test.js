@@ -38,6 +38,17 @@ test("finds all terms across address and municipality, regardless of order or ac
   assert.deepEqual(runWorklist({ items: cases, search: "Baden 17" }), []);
 });
 
+test("accepts German umlaut substitutions without rewriting ordinary letter pairs", () => {
+  for (const search of ["12 Wuerenlos", "Würenlos Muehlestraße 12", "WURENLOS MUEHLE 12"]) {
+    assert.deepEqual(runWorklist({ items: cases, search }), ["demo-1"], search);
+  }
+  const transcription = [
+    { id: "demo-4", municipality: "Moeriken-Wildegg", address: "Bauerweg 5" }
+  ];
+  assert.deepEqual(runWorklist({ items: transcription, search: "Möriken Bauerweg" }), ["demo-4"]);
+  assert.deepEqual(runWorklist({ items: transcription, search: "Baurweg" }), []);
+});
+
 test("empty search lists every case and structured filters still restrict matches", () => {
   assert.deepEqual(runWorklist({ items: cases, search: "  " }), ["demo-1", "demo-2", "demo-3"]);
   assert.deepEqual(runWorklist({ items: cases, search: "MUHLE 12", municipality: "Baden" }), ["demo-2"]);
