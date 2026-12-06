@@ -11,7 +11,9 @@ test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ pag
       items: [
         { id: "demo-101", municipality: "Würenlos", address: "Mühlestrasse 12", projectType: "Umbau" },
         { id: "demo-102", municipality: "Baden", address: "Mühlestrasse 12", projectType: "Umbau" },
-        { id: "demo-103", municipality: "Würenlos", address: "Mühlestrasse 17", projectType: "Neubau" }
+        { id: "demo-103", municipality: "Würenlos", address: "Mühlestrasse 17", projectType: "Neubau" },
+        { id: "demo-104", municipality: "Würenlos", address: "Mühlestrasse 112", projectType: "Umbau" },
+        { id: "demo-105", municipality: "Würenlos", address: "Mühlestrasse 120", projectType: "Umbau" }
       ].map((item) => ({
         ...item, publicationDate: published, workflowStatus: "new", reconciliationStatus: "municipality-only"
       }))
@@ -23,7 +25,7 @@ test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ pag
   await page.locator("#loginPassword").fill("E2ETestMaster123!");
   await page.locator("#loginButton").click();
   const rows = page.locator("#tbody tr[data-id]");
-  await expect(rows).toHaveCount(3);
+  await expect(rows).toHaveCount(5);
 
   const search = page.locator("#fltSearch");
   await search.fill("  12   WURENLOS ");
@@ -35,5 +37,5 @@ test("Arbeitsliste findet Ort und Hausnummer über mehrere Felder", async ({ pag
   await search.fill("Baden 17");
   await expect(page.getByText("Keine Baugesuche gefunden")).toBeVisible();
   await search.fill("");
-  await expect(rows).toHaveCount(3);
+  await expect(rows).toHaveCount(5);
 });

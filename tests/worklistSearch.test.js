@@ -64,3 +64,15 @@ test("Swiss municipality sorting treats an umlaut as a letter, not as punctuatio
   assert.deepEqual(runWorklist({ items, sortKey: "municipality" }), ["demo-3", "demo-2", "demo-4", "demo-1"]);
   assert.deepEqual(runWorklist({ items, sortKey: "municipality", sortDir: -1 }), ["demo-1", "demo-4", "demo-2", "demo-3"]);
 });
+
+test("house numbers match the whole digit run and keep suffixes distinct", () => {
+  const items = [
+    { id: "demo-a", municipality: "Würenlos", address: "Mühlestrasse 12" },
+    { id: "demo-b", municipality: "Würenlos", address: "Mühlestrasse 12a" },
+    { id: "demo-c", municipality: "Würenlos", address: "Mühlestrasse 112a" },
+    { id: "demo-d", municipality: "Würenlos", address: "Mühlestrasse 120" }
+  ];
+  assert.deepEqual(runWorklist({ items, search: "Würenlos 12" }), ["demo-a", "demo-b"]);
+  assert.deepEqual(runWorklist({ items, search: "Mühlestrasse 12A" }), ["demo-b"]);
+  assert.deepEqual(runWorklist({ items, search: "112a" }), ["demo-c"]);
+});
