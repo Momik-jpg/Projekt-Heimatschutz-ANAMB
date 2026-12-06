@@ -250,9 +250,14 @@ function renderMunicipalityOptions() {
   state.items.forEach((item) => {
     municipalities.add(item.municipality);
   });
+  const unavailableSelection = selected && !municipalities.has(selected);
+  if (unavailableSelection) municipalities.add(selected);
   const options = [...municipalities].filter(Boolean).sort((a, b) => a.localeCompare(b, "de-CH"));
   el.fltMun.innerHTML = `<option value="">Alle Gemeinden</option>${options
-    .map((municipality) => `<option value="${escapeHtml(municipality)}">${escapeHtml(municipality)}</option>`)
+    .map((municipality) => {
+      const label = unavailableSelection && municipality === selected ? `${municipality} (keine Fälle geladen)` : municipality;
+      return `<option value="${escapeHtml(municipality)}">${escapeHtml(label)}</option>`;
+    })
     .join("")}`;
   el.fltMun.value = selected;
 }

@@ -200,7 +200,12 @@ function wireEvents() {
     state.filters.search = event.target.value;
     renderTable();
   });
-  el.fltMun.addEventListener("change", (event) => { state.filters.municipality = event.target.value; state.showOlder = false; renderTable(); });
+  el.fltMun.addEventListener("change", (event) => {
+    state.filters.municipality = event.target.value;
+    state.showOlder = false;
+    renderMunicipalityOptions();
+    renderTable();
+  });
   el.fltProt.addEventListener("change", (event) => { state.filters.protection = event.target.value; state.showOlder = false; renderTable(); });
   el.fltWf.addEventListener("change", (event) => { state.filters.workflow = event.target.value; state.showOlder = false; renderTable(); });
   el.resetFilters.addEventListener("click", () => {
@@ -208,7 +213,7 @@ function wireEvents() {
     state.selectedRegions.clear();
     state.showOlder = false;
     el.fltSearch.value = "";
-    el.fltMun.value = "";
+    renderMunicipalityOptions();
     el.fltProt.value = "";
     el.fltWf.value = "";
     $$(".region-filter").forEach((button) => {
