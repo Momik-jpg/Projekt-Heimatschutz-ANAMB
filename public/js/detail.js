@@ -667,13 +667,25 @@ function renderAll({ refreshDetails = true, decisionFieldsBeforeRequest = null }
   renderKeys();
 }
 
-async function loadDashboard() {
+let latestRefreshRequest = 0;
+let latestDashboardRequest = 0;
+let latestAdminRequest = 0;
+
+const isLatestRefresh = (request) => request === null || request === latestRefreshRequest;
+
+async function loadDashboard(refresh = null) {
+  const request = ++latestDashboardRequest;
   const stamp = sessionReadStamp();
-  const dashboard = await requestJson("/api/dashboard");
-  if (!isCurrentSession(stamp)) return;
-  state.dashboard = dashboard;
-  state.syncStatus = state.dashboard.syncStatus ?? null;
-  state.sourceSummary = state.dashboard.municipalitySourcesSummary ?? state.sourceSummary;
+  const current = () => request === latestDashboardRequest && isLatestRefresh(refresh) && isCurrentSession(stamp);
+  try {
+    const dashboard = await requestJson("/api/dashboard");
+    if (!current()) return;
+    state.dashboard = dashboard;
+    state.syncStatus = dashboard.syncStatus ?? null;
+    state.sourceSummary = dashboard.municipalitySourcesSummary ?? state.sourceSummary;
+  } catch (error) {
+    if (current()) throw error;
+  }
 }
 
 let latestApplicationsRequest = 0;
@@ -699,7 +711,8 @@ async function loadApplications() {
   };
 }
 
-async function loadAdminData() {
+async function loadAdminData(refresh = null) {
+  const request = ++latestAdminRequest;
   if (!isMaster()) {
     state.municipalitySources = [];
     state.sourceCatalog = [];
@@ -708,6 +721,7 @@ async function loadAdminData() {
     return;
   }
   const stamp = sessionReadStamp();
+  const current = () => request === latestAdminRequest && isLatestRefresh(refresh) && isCurrentSession(stamp);
   try {
     const [sources, keys, users, syncSettings] = await Promise.all([
       requestJson("/api/admin/municipality-sources"),
@@ -715,7 +729,7 @@ async function loadAdminData() {
       requestJson("/api/admin/users"),
       requestJson("/api/admin/sync-settings")
     ]);
-    if (!isCurrentSession(stamp)) return;
+    if (!current()) return;
     state.municipalitySources = sources.items ?? [];
     state.sourceCatalog = sources.catalogItems ?? [];
     state.sourceReport = sources.report ?? null;
@@ -724,21 +738,27 @@ async function loadAdminData() {
     state.adminUsers = users.items ?? [];
     state.syncStatus = syncSettings.syncStatus ?? state.syncStatus;
   } catch (error) {
-    if (isCurrentSession(stamp)) toast(error.message);
+    if (current()) toast(error.message);
   }
 }
 
 async function refreshAll() {
+  const request = ++latestRefreshRequest;
   const stamp = sessionReadStamp();
-  const [, previous] = await Promise.all([loadDashboard(), loadApplications()]);
-  if (!previous || !isCurrentSession(stamp)) return;
-  await loadAdminData();
-  if (!isCurrentSession(stamp)) return;
-  // A refreshed list must not overwrite a local edit or redraw a different
-  // case that was opened or saved while the administration data was loading.
-  const refreshDetails = previous.selectedId === state.selectedId && previous.detailRequest === latestDetailRequest;
-  renderAll({ refreshDetails, decisionFieldsBeforeRequest: previous.decisionFieldsBeforeRequest });
-  if (state.selectedId) loadComments(state.selectedId);
+  const current = () => isLatestRefresh(request) && isCurrentSession(stamp);
+  try {
+    const [, previous] = await Promise.all([loadDashboard(request), loadApplications()]);
+    if (!previous || !current()) return;
+    await loadAdminData(request);
+    if (!current()) return;
+    // A refreshed list must not overwrite a local edit or redraw a different
+    // case that was opened or saved while the administration data was loading.
+    const refreshDetails = previous.selectedId === state.selectedId && previous.detailRequest === latestDetailRequest;
+    renderAll({ refreshDetails, decisionFieldsBeforeRequest: previous.decisionFieldsBeforeRequest });
+    if (state.selectedId) loadComments(state.selectedId);
+  } catch (error) {
+    if (current()) throw error;
+  }
 }
 
 function nextOpen() {
