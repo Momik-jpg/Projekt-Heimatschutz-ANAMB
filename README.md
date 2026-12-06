@@ -2,6 +2,11 @@
 
 Interne Webanwendung für den Heimatschutz Aargau zur Sichtung, Prüfung und Team-Bearbeitung von Baugesuchen.
 
+- **[Vorschau ohne Installation](docs/arbeitsliste-vorschau.md):** Die Arbeitsliste mit fiktiven Baugesuchen öffnen und an einem Suchbeispiel sehen, warum ein unklarer Standort manuell geprüft werden muss.
+- **[Benutzerhandbuch](docs/benutzerhandbuch.md):** Arbeitsliste, AGIS-Abgleich und interne Bearbeitung im Team.
+
+Die Anwendung unterstützt die Sichtung. Die Beispielansicht zeigt weder Live-Gesuche noch amtliche Fristen.
+
 ## Ziel
 
 Die Anwendung sammelt offizielle Baugesuchs-Publikationen, ordnet sie wenn möglich automatisch einem Standort zu und prüft den Fall gegen amtliche AGIS-Schutzdaten. Das Team sieht links die Arbeitsliste und rechts die fachliche Einschätzung, Karte und interne Bearbeitung.
@@ -232,12 +237,12 @@ GitHub Advanced Security in den Repository-Einstellungen aktiviert und
 
 ## Dokumentation
 
-- [docs/abschlussdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/abschlussdokumentation.md): finale Übersicht mit Screenshots
-- [docs/benutzerhandbuch.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/benutzerhandbuch.md): Bedienung für Team und Master
-- [docs/systemdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/systemdokumentation.md): Architektur, Quellen und API
-- [docs/prüfprotokoll.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/prüfprotokoll.md): aktueller Test- und Prüfstand
-- [docs/datenimport-kurzanleitung.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/datenimport-kurzanleitung.md): Kurzablauf für JSON-Importe
-- [docs/release-checkliste.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/release-checkliste.md): letzte Punkte vor dem Livegang
+- [docs/abschlussdokumentation.md](docs/abschlussdokumentation.md): finale Übersicht mit Screenshots
+- [docs/benutzerhandbuch.md](docs/benutzerhandbuch.md): Bedienung für Team und Master
+- [docs/systemdokumentation.md](docs/systemdokumentation.md): Architektur, Quellen und API
+- [docs/pruefprotokoll.md](docs/pruefprotokoll.md): aktueller Test- und Prüfstand
+- [Datenimport im Benutzerhandbuch](docs/benutzerhandbuch.md#datenimport): Kurzablauf für JSON-Importe
+- [docs/release-checkliste.md](docs/release-checkliste.md): letzte Punkte vor dem Livegang
 
 ## Projektstruktur
 

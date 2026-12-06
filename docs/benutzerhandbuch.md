@@ -262,6 +262,6 @@ Zusätzlich zeigt der Verwaltungsbereich:
 
 ## Weiterführende Dokumente
 
-- [abschlussdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/abschlussdokumentation.md)
-- [systemdokumentation.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/systemdokumentation.md)
-- [prüfprotokoll.md](C:/Users/Andrin/OneDrive%20-%20Alte%20Kantonsschule%20Aarau/Desktop/xxxx/repo/docs/prüfprotokoll.md)
+- [abschlussdokumentation.md](abschlussdokumentation.md)
+- [systemdokumentation.md](systemdokumentation.md)
+- [pruefprotokoll.md](pruefprotokoll.md)
