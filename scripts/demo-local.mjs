@@ -68,10 +68,24 @@ try {
   ], new Date().toISOString());
 
   const template = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  if (!template.includes("<body>")) throw new Error("Der Hinweis für die Demo-Seite kann nicht eingefügt werden.");
+  if (!template.includes("<body>") || !template.includes("</head>")) {
+    throw new Error("Der Hinweis für die Demo-Seite kann nicht eingefügt werden.");
+  }
+  // Keep production controls intact. The fictional demo only teaches the
+  // worklist; it must not offer admin, live-sync or external map actions.
+  const demoStyles = `<style>
+    body[data-local-demo] #syncBtn,
+    body[data-local-demo] [data-view="admin"],
+    body[data-local-demo] #view-work .titleband-meta,
+    body[data-local-demo] #agisLink,
+    body[data-local-demo] #loadExternalMap,
+    body[data-local-demo] #mapPrivacy { display: none; }
+    .local-demo-notice { padding: .65rem 1rem; background: #fff4ce; color: #342200; }
+  </style>`;
   const demoPage = template
     .replace("<title>", "<title>Lokale Demo · ")
-    .replace("<body>", '<body><aside aria-label="Demo-Hinweis" style="padding:.65rem 1rem;background:#fff4ce;color:#342200"><strong>Lokale Demo:</strong> Ausschliesslich fiktive Fälle. Kein Live-Sync.</aside>');
+    .replace("</head>", `${demoStyles}</head>`)
+    .replace("<body>", '<body data-local-demo><aside class="local-demo-notice" aria-label="Demo-Hinweis"><strong>Lokale Demo:</strong> Ausschliesslich fiktive Fälle. Live-Import und externe Karten sind deaktiviert.</aside>');
   const server = createServer((request, response) => {
     // Append an independent restrictive policy after the normal app headers.
     // The local UI remains usable; browser map tiles and external APIs do not.

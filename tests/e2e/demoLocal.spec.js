@@ -38,6 +38,11 @@ test("Lokale Demo: Fall bearbeiten, neu laden und externe Quellen blockieren", a
     await page.getByRole("button", { name: /Fall DEMO-001.*öffnen/ }).click();
     await expect(page.getByText("Fiktiver Fall: Gutachten zur Fassade vorbereiten.", { exact: false }).first()).toBeVisible();
     await expect(page.getByLabel("Demo-Hinweis")).toBeVisible();
+    await expect(page.getByText("Live-Import und externe Karten sind deaktiviert.")).toBeVisible();
+    await expect(page.locator("#agisLink")).toBeHidden();
+    await expect(page.locator("#loadExternalMap")).toBeHidden();
+    await expect(page.locator("#syncBtn")).toBeHidden();
+    await expect(page.getByRole("button", { name: "Verwaltung" })).toBeHidden();
 
     const note = page.getByRole("textbox", { name: "Interne Notiz" });
     const first = page.getByRole("button", { name: /Fall DEMO-001.*öffnen/ });
