@@ -54,15 +54,23 @@ export function extractPublicationDateRange(value) {
   const match = dashMatch || wordMatch;
   if (!match?.[1] || !match?.[2]) return { publicationDate: "", deadlineDate: "" };
 
-  const year = explicitYear(match[2]) || explicitYear(match[1]);
+  const startYear = explicitYear(match[1]);
+  const endYear = explicitYear(match[2]);
+  const year = endYear || startYear;
   if (!year) return { publicationDate: "", deadlineDate: "" };
 
   let publicationDate = normalizeDatePart(match[1], year);
-  const deadlineDate = normalizeDatePart(match[2], year);
-  if (publicationDate && deadlineDate && publicationDate > deadlineDate && !explicitYear(match[1])) {
-    publicationDate = normalizeDatePart(match[1], year - 1);
+  let deadlineDate = normalizeDatePart(match[2], year);
+  const crossesNewYear = publicationDate.slice(5, 7) === "12" && deadlineDate.slice(5, 7) === "01";
+  // A reversed range (e.g. 22–15 October) is not evidence for the previous year.
+  if (crossesNewYear && publicationDate > deadlineDate) {
+    if (!startYear) {
+      publicationDate = normalizeDatePart(match[1], year - 1);
+    } else if (!endYear) {
+      deadlineDate = normalizeDatePart(match[2], year + 1);
+    }
   }
-  return publicationDate && deadlineDate
+  return publicationDate && deadlineDate && publicationDate <= deadlineDate
     ? { publicationDate, deadlineDate }
     : { publicationDate: "", deadlineDate: "" };
 }
