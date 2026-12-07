@@ -125,10 +125,14 @@ export function normalizeImportedDates({ publicationDate, deadlineDate, text, re
   // Older imports may have copied the end of the range into both fields.
   const declaredIsRangeEnd = Boolean(range.publicationDate && declared === range.deadlineDate &&
     declared !== range.publicationDate);
-  const plausibleDeclared = declared && !declaredIsRangeEnd &&
-    (!today || declared <= today) && (!normalizedDeadline || declared <= normalizedDeadline);
-  let normalizedPublication = explicit || (plausibleDeclared ? declared : range.publicationDate || declared);
-
+  const isPlausiblePublication = (date) =>
+    date && (!today || date <= today) && (!normalizedDeadline || date <= normalizedDeadline);
+  const plausibleDeclared = !declaredIsRangeEnd && isPlausiblePublication(declared);
+  // A labelled date has priority only when it fits the observed timeline.
+  // Keep the existing declared-date fallback for the separate deadline validation.
+  let normalizedPublication = isPlausiblePublication(explicit)
+    ? explicit
+    : plausibleDeclared ? declared : range.publicationDate || declared;
   if (today && normalizedPublication > today) normalizedPublication = "";
   return { publicationDate: normalizedPublication, deadlineDate: normalizedDeadline };
 }
