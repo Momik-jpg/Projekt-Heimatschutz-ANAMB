@@ -750,7 +750,9 @@ function nextOpen() {
 
 function switchView(view) {
   $$(".nav-item").forEach((button) => {
-    button.classList.toggle("active", button.dataset.view === view);
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
   });
   $$(".view").forEach((node) => {
     node.classList.toggle("active", node.id === `view-${view}`);
@@ -759,7 +761,9 @@ function switchView(view) {
 
 function switchPane(pane) {
   $$(".rail-item").forEach((button) => {
-    button.classList.toggle("active", button.dataset.pane === pane);
+    const active = button.dataset.pane === pane;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", String(active));
   });
   $$(".admin-pane").forEach((node) => {
     node.classList.toggle("active", node.id === `pane-${pane}`);

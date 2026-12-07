@@ -165,11 +165,11 @@
       </div>
       <!-- Primärnavigation -->
       <nav class="mast-nav" aria-label="Hauptbereiche">
-        <button class="nav-item active" data-view="work" type="button">
+        <button class="nav-item active" data-view="work" aria-current="page" aria-controls="view-work" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h12" stroke-linecap="round"/></svg>
           Arbeitsliste <span class="nav-badge" id="navWorkCount">0</span>
         </button>
-        <button class="nav-item" data-view="admin" type="button">
+        <button class="nav-item" data-view="admin" aria-controls="view-admin" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z" stroke-linejoin="round"/></svg>
           Verwaltung
         </button>
@@ -393,15 +393,15 @@
     <div class="admin">
       <nav class="admin-rail" aria-label="Verwaltungsbereiche">
         <span class="rail-label">Bereiche</span>
-        <button class="rail-item active" data-pane="sources" type="button">
+        <button class="rail-item active" data-pane="sources" aria-current="true" aria-controls="pane-sources" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Gemeindequellen <span class="rc">196</span>
         </button>
-        <button class="rail-item" data-pane="import" type="button">
+        <button class="rail-item" data-pane="import" aria-controls="pane-import" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Import &amp; Sync
         </button>
-        <button class="rail-item" data-pane="keys" type="button">
+        <button class="rail-item" data-pane="keys" aria-controls="pane-keys" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="5"/><path d="M11.5 11.5L21 21M17 17l2-2M14 14l2-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Zugänge &amp; Schlüssel <span class="rc">5</span>
         </button>
