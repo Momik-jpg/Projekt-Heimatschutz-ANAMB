@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, qa/review-17-30-2026-12-07]
   pull_request:
     branches: [main]
 
