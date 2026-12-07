@@ -55,3 +55,25 @@ test("das Alter einer Publikation zählt auch über den 23-Stunden-Tag korrekt",
     assert.equal(ui.publicationAgeDays({ publicationDate: "2026-03-29" }), 1);
   });
 });
+
+test("das interne Prüfdatum folgt dem angezeigten Zürcher Publikationstag", () => {
+  const timestamp = "2026-07-14T22:30:00Z";
+  for (const zone of ["America/Los_Angeles", "Europe/Zurich", "Pacific/Auckland"]) {
+    checkInTimeZone(zone, "2026-07-29T08:00:00Z", (ui) => {
+      const item = { publicationDate: timestamp, workflowStatus: "new" };
+      assert.equal(ui.formatDate(item.publicationDate), "15.07.2026");
+      assert.equal(ui.objectionDeadline(item), "2026-07-29");
+      assert.equal(ui.objectionDeadline({ publicationDate: "2026-07-15" }), "2026-07-29");
+      assert.equal(ui.dueMeta(item).txt, "heute fällig");
+      assert.equal(ui._isOverdue(item), false);
+    });
+  }
+});
+
+test("ein ungültiger Publikationstag erzeugt kein internes Prüfdatum", () => {
+  checkInTimeZone("UTC", "2026-02-28T12:00:00Z", (ui) => {
+    const item = { publicationDate: "2026-02-30", workflowStatus: "new" };
+    assert.equal(ui.objectionDeadline(item), "");
+    assert.equal(ui.dueMeta(item).txt, "Kein internes Prüfdatum");
+  });
+});

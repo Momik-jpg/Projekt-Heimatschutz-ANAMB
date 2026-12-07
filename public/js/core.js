@@ -313,9 +313,10 @@ function daysUntil(value, now = new Date()) {
 const OBJECTION_PERIOD_DAYS = 14;
 
 function objectionDeadline(item) {
-  const publication = item?.publicationDate;
-  if (!publication) return "";
-  const date = new Date(publication);
+  const publicationDay = swissCivilDate(item?.publicationDate);
+  if (!publicationDay) return "";
+  // Reuse the displayed Swiss calendar day, not the UTC day of a timestamp.
+  const date = new Date(`${publicationDay}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return "";
   date.setUTCDate(date.getUTCDate() + OBJECTION_PERIOD_DAYS);
   return date.toISOString().slice(0, 10);
