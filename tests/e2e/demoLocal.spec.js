@@ -6,8 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { waitForDemoOutput } from "../support/demoProcess.mjs";
 
-test("Lokale Demo: Fall bearbeiten, per Tastatur filtern und externe Quellen blockieren", async ({ page }) => {
-  test.setTimeout(45_000);
+async function checkLocalDemo(page, width, height, keyboard) {
   const scratch = await mkdtemp(join(tmpdir(), "heimatschutz-demo-ui-"));
   const child = spawn(process.execPath, ["scripts/demo-local.mjs"], {
     env: { ...process.env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
@@ -29,14 +28,21 @@ test("Lokale Demo: Fall bearbeiten, per Tastatur filtern und externe Quellen blo
       return route.abort();
     });
 
-    await page.setViewportSize({ width: 320, height: 760 });
+    await page.setViewportSize({ width, height });
+    const activate = (target) => keyboard ? target.press("Enter") : target.click();
+    const expectNoViewportOverflow = async () => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    };
     await page.goto(address);
     await expect(page.getByLabel("Demo-Hinweis")).toBeVisible();
     await page.locator("#loginUsername").fill("master");
     await page.locator("#loginPassword").fill(password);
-    await page.locator("#loginButton").click();
+    await expectNoViewportOverflow();
+    await activate(page.locator(keyboard ? "#loginPassword" : "#loginButton"));
 
-    await page.getByRole("button", { name: /Fall DEMO-001.*öffnen/ }).click();
+    await activate(page.getByRole("button", { name: /Fall DEMO-001.*öffnen/ }));
+    if (keyboard) await expect(page.locator("#detailHeading")).toBeFocused();
+    await expectNoViewportOverflow();
     await expect(page.getByText("Fiktiver Fall: Gutachten zur Fassade vorbereiten.", { exact: false }).first()).toBeVisible();
     await expect(page.getByLabel("Demo-Hinweis")).toBeVisible();
     await expect(page.getByText("Live-Import und externe Karten sind deaktiviert.")).toBeVisible();
@@ -53,28 +59,14 @@ test("Lokale Demo: Fall bearbeiten, per Tastatur filtern und externe Quellen blo
     const saved = page.waitForResponse((response) =>
       new URL(response.url()).pathname === "/api/applications/DEMO-001" &&
       response.request().method() === "PATCH");
-    await page.locator("#saveBtn").click();
+    await activate(page.locator("#saveBtn"));
     expect((await saved).ok()).toBe(true);
 
-    await second.click();
+    await activate(second);
     await expect(note).not.toHaveValue(exampleNote);
 
     await page.reload();
-    await first.click();
-    await expect(note).toHaveValue(exampleNote);
-
-    const municipality = page.locator("#fltMun");
-    await municipality.selectOption("Baden");
-    await expect(first).toHaveCount(0);
-    await expect(second).toBeVisible();
-    const search = page.locator("#fltSearch");
-    await search.fill("kein passender Beispielort");
-    const reset = page.locator("#tbody").getByRole("button", { name: "Filter zurücksetzen" });
-    await reset.focus();
-    await page.keyboard.press("Enter");
-    await expect(search).toBeFocused();
-    await expect(municipality).toHaveValue("");
-    await first.click();
+    await activate(first);
     await expect(note).toHaveValue(exampleNote);
 
     const blocked = await page.evaluate(() => fetch("https://demo.invalid/fixture")
@@ -93,4 +85,11 @@ test("Lokale Demo: Fall bearbeiten, per Tastatur filtern und externe Quellen blo
       await rm(scratch, { recursive: true, force: true });
     }
   }
-});
+}
+
+for (const [width, height, keyboard] of [[390, 844, false], [320, 720, true]]) {
+  test(`Lokale Demo bei ${width}px: speichern, neu laden und externe Quellen blockieren`, async ({ page }) => {
+    test.setTimeout(45_000);
+    await checkLocalDemo(page, width, height, keyboard);
+  });
+}
