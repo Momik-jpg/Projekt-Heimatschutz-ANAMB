@@ -519,6 +519,14 @@ function qualityMeta(source) {
   return { level: 0, cls: "q-none", label: "Offen", note: source.rationale || "Quelle erfassen" };
 }
 
+function sourceSearchForms(text) {
+  const decomposed = text.toLowerCase().normalize("NFD").replaceAll("ß", "ss");
+  return {
+    plain: decomposed.replace(/\p{M}/gu, ""),
+    expanded: decomposed.replace(/([aou])\u0308/g, "$1e").replace(/\p{M}/gu, "")
+  };
+}
+
 function sourceRows() {
   const byOperationalId = new Map(state.municipalitySources.map((source) => [source.id, source]));
   const catalog = state.sourceCatalog.length
@@ -534,9 +542,15 @@ function sourceRows() {
         rating: source.enabled ? "B" : "D",
         rationale: source.notes
       }));
-  const q = state.sourceSearch.toLowerCase();
+  const terms = state.sourceSearch.trim().split(/\s+/u).filter(Boolean).map(sourceSearchForms);
   return catalog
-    .filter((source) => !q || [source.municipality, source.primarySourceName, source.rationale].join(" ").toLowerCase().includes(q))
+    .filter((source) => {
+      if (terms.length === 0) return true;
+      const searchable = sourceSearchForms(
+        [source.municipality, source.primarySourceName, source.primarySourceOperator, source.rationale].join(" ")
+      );
+      return terms.every((term) => searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded));
+    })
     .map((source) => ({ ...source, operational: byOperationalId.get(source.operationalId) }))
     .sort((a, b) => String(a.municipality).localeCompare(String(b.municipality), "de-CH"));
 }
@@ -576,6 +590,10 @@ function renderSources() {
     return;
   }
   const rows = sourceRows();
+  if (rows.length === 0) {
+    el.srcBody.innerHTML = '<tr><td colspan="8"><div class="empty-state">Keine passenden Gemeindequellen.</div></td></tr>';
+    return;
+  }
   const hitsByMunicipality = new Map();
   state.items.forEach((item) => {
     hitsByMunicipality.set(item.municipality, (hitsByMunicipality.get(item.municipality) ?? 0) + 1);
