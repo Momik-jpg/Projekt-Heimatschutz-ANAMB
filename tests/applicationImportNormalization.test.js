@@ -62,6 +62,35 @@ test("extractPublicationDateRange: kein Treffer, kein Jahr, Jahreswechsel", () =
   });
 });
 
+test("Datumsbereiche werden ausserhalb von Dezember–Januar nicht ins Vorjahr verschoben", () => {
+  for (const text of [
+    "Öffentliche Auflage vom 22. Oktober bis 15. Oktober 2026",
+    "Auflagezeitraum: 22.10. – 15.10.2026",
+    "Öffentliche Auflage vom 15. September bis 2. August 2026",
+    "Auflage vom 7. Dezember 2026 bis 5. Januar 2026"
+  ]) {
+    assert.deepEqual(extractPublicationDateRange(text), { publicationDate: "", deadlineDate: "" });
+    assert.deepEqual(normalizeImportedDates({
+      publicationDate: "2026-10-12",
+      deadlineDate: "2026-11-10",
+      text,
+      referenceDate: new Date("2026-10-25T10:00:00Z")
+    }), { publicationDate: "2026-10-12", deadlineDate: "2026-11-10" });
+  }
+});
+
+test("der Dezember–Januar-Wechsel bleibt mit einer bekannten Jahreszahl lesbar", () => {
+  for (const text of [
+    "Auflage vom 28. Dezember 2026 bis 5. Januar",
+    "Auflage vom 28. Dezember bis 5. Januar 2027",
+    "Auflage vom 28. Dezember 2026 bis 5. Januar 2027"
+  ]) {
+    assert.deepEqual(extractPublicationDateRange(text), {
+      publicationDate: "2026-12-28", deadlineDate: "2027-01-05"
+    });
+  }
+});
+
 test("cleanImportedAddress: Entities, alternative Abbruchphrase, Trailing-Zeichen", () => {
   assert.equal(cleanImportedAddress("Hauptstrasse 5 &amp; Co &nbsp; Anbau"), "Hauptstrasse 5 & Co Anbau");
   assert.equal(cleanImportedAddress("Seestrasse 9 Einsprachen sind schriftlich einzureichen"), "Seestrasse 9");
@@ -174,4 +203,47 @@ test("ein plausibles ausdrücklich publiziertes Datum behält Vorrang vor Import
     text: "Publikationsdatum: 05.12.2026. Auflage vom 07.12.2026 bis 05.01.2027.",
     referenceDate: new Date("2026-12-10T12:00:00Z")
   }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-05" });
+});
+
+
+test("hält das Publikationsdatum getrennt vom Beginn der Auflage", () => {
+  const referenceDate = new Date("2026-06-20T12:00:00Z");
+  const range = "Öffentliche Auflage vom 5. Juni bis 6. Juli 2026";
+  assert.deepEqual(
+    normalizeImportedDates({ publicationDate: "2026-06-02", text: range, referenceDate }),
+    { publicationDate: "2026-06-02", deadlineDate: "2026-07-06" }
+  );
+  assert.deepEqual(
+    normalizeImportedDates({ publicationDate: "2026-06-05", text: `Publiziert am 2. Juni 2026. ${range}`, referenceDate }),
+    { publicationDate: "2026-06-02", deadlineDate: "2026-07-06" }
+  );
+  assert.deepEqual(
+    normalizeImportedDates({ text: `Publikationsdatum: 2026-06-25. ${range}`, referenceDate }),
+    { publicationDate: "2026-06-05", deadlineDate: "2026-07-06" }
+  );
+});
+
+test("ein belegter Auflagesatz hat Vorrang vor einer separaten Baustellen-Sperre", () => {
+  const restriction = "Baustellen-Zufahrt gesperrt: 10.12.2026 – 15.12.2026.";
+  for (const connector of ["bis", "bis am", "bis und mit"]) {
+    const notice = `Die Pläne liegen vom 7. Dezember 2026 ${connector} 15. Januar 2027 öffentlich auf.`;
+    for (const text of [`${notice} ${restriction}`, `${restriction} ${notice}`]) {
+      assert.deepEqual(extractPublicationDateRange(text), {
+        publicationDate: "2026-12-07", deadlineDate: "2027-01-15"
+      });
+      assert.deepEqual(normalizeImportedDates({
+        publicationDate: "2026-12-05", deadlineDate: "2027-01-15", text,
+        referenceDate: "2026-12-08T12:00:00.000Z"
+      }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-15" });
+    }
+  }
+});
+
+test("eine unbeschriftete Datumsspanne ersetzt keine separat gelieferte Frist", () => {
+  assert.deepEqual(normalizeImportedDates({
+    publicationDate: "2026-12-05",
+    deadlineDate: "2027-01-15",
+    text: "Baustellen-Zufahrt gesperrt: 10.12.2026 – 15.12.2026.",
+    referenceDate: "2026-12-08T12:00:00.000Z"
+  }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-15" });
 });

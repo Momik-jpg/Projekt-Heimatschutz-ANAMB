@@ -134,3 +134,22 @@ test("Fallarchivierung löscht keine vorhandenen Datenbank-Backups", () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("ein Import mit einer separaten Baustellen-Sperre bleibt bis zur belegten Auflagefrist sichtbar", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repository = createApplicationsRepository(db);
+    const fixture = importedItem("BG-FIKTIV", {
+      publicationDate: "2026-12-05", deadlineDate: "2027-01-15"
+    });
+    fixture.description = "Baustellen-Zufahrt gesperrt: 10.12.2026 – 15.12.2026. " +
+      "Die Pläne liegen vom 7. Dezember 2026 bis am 15. Januar 2027 öffentlich auf.";
+    repository.importItems([fixture], "2026-12-08T12:00:00.000Z");
+    assert.equal(repository.archiveExpiredApplications({ referenceDate: new Date("2027-01-10T10:00:00.000Z") }), 0);
+    assert.equal(repository.getById("BG-FIKTIV").workflowStatus, "new");
+    assert.equal(repository.getById("BG-FIKTIV").deadlineDate, "2027-01-15");
+    assert.equal(repository.archiveExpiredApplications({ referenceDate: new Date("2027-01-16T10:00:00.000Z") }), 1);
+  } finally {
+    db.close();
+  }
+});

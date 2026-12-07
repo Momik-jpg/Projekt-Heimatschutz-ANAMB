@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createDatabase } from "../server/db.js";
+import { createApplicationsRepository } from "../server/repository/applicationsRepository.js";
 import {
   buildStructuredPublicationImportedItems,
   buildTabularImportedItems,
@@ -148,4 +150,42 @@ test("strukturierter Auflageblock behält das separat bezeichnete Publikationsda
   const [item] = await buildStructuredPublicationImportedItems(html, source, 1000, null, new Map(), {});
   assert.equal(item.publicationDate, "2026-12-05");
   assert.equal(item.deadlineDate, "2027-01-05");
+});
+
+test("Quellseite bis SQLite: ein Auflagesatz verhindert vorzeitiges Archivieren", async () => {
+  const html = structuredHtml.replace(
+    "Auflage vom 15. Juni bis 15. Juli 2026",
+    "Publiziert am 5. Dezember 2026. Baustellen-Zufahrt gesperrt: 10.12.2026 – 15.12.2026.</p>" +
+      "<p>Die Pläne liegen vom Montag, 7. Dezember 2026 bis am Freitag, 15. Januar 2027 öffentlich auf.</p><p>"
+  );
+  const items = await buildStructuredPublicationImportedItems(html, source, 1000, null, new Map(), {});
+  assert.equal(items.length, 1);
+  assert.equal(items[0].publicationDate, "2026-12-05");
+  assert.equal(items[0].deadlineDate, "2027-01-15");
+
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repo = createApplicationsRepository(db);
+    repo.importItems(items, "2026-12-08T12:00:00.000Z");
+    const id = repo.list()[0].id;
+    assert.equal(repo.getById(id).deadlineProvenance, "explicit");
+    assert.equal(repo.archiveExpiredApplications({ referenceDate: new Date("2027-01-10T12:00:00Z") }), 0);
+    assert.equal(repo.getById(id).workflowStatus, "new");
+    assert.equal(repo.archiveExpiredApplications({ referenceDate: new Date("2027-01-16T12:00:00Z") }), 1);
+  } finally {
+    db.close();
+  }
+});
+
+test("ein eigener widersprüchlicher Auflageblock erbt keine fremde Seitenfrist", async () => {
+  const html = structuredHtml.replace(
+    "Auflage vom 15. Juni bis 15. Juli 2026",
+    "Publiziert am 5. Dezember 2026. Öffentliche Auflage vom 7. Dezember 2026 bis 15. Januar 2027. " +
+      "Die Pläne liegen vom 8. Dezember 2026 bis am 20. Januar 2027 öffentlich auf."
+  );
+  const [item] = await buildStructuredPublicationImportedItems(html, source, 1000, null, new Map(), {
+    publicationDate: "2026-12-01", deadlineDate: "2026-12-30"
+  });
+  assert.equal(item.publicationDate, "2026-12-05");
+  assert.equal(item.deadlineDate, "");
 });

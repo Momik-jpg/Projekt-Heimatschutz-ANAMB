@@ -55,10 +55,12 @@ function parseRangeMatch(match) {
 
   let publicationDate = normalizeDatePart(match[1], year);
   let deadlineDate = normalizeDatePart(match[2], year);
-  if (publicationDate && deadlineDate && publicationDate > deadlineDate) {
+  const crossesNewYear = publicationDate.slice(5, 7) === "12" && deadlineDate.slice(5, 7) === "01";
+  // A reversed range (e.g. 22–15 October) is not evidence for the previous year.
+  if (crossesNewYear && publicationDate > deadlineDate) {
     if (!startYear) {
       publicationDate = normalizeDatePart(match[1], year - 1);
-    } else if (!endYear && publicationDate.slice(5, 7) === "12" && deadlineDate.slice(5, 7) === "01") {
+    } else if (!endYear) {
       deadlineDate = normalizeDatePart(match[2], year + 1);
     }
   }
@@ -67,27 +69,38 @@ function parseRangeMatch(match) {
     : { publicationDate: "", deadlineDate: "" };
 }
 
-export function extractPublicationDateRange(value) {
+const noRange = Object.freeze({ publicationDate: "", deadlineDate: "" });
+const wordRangeConnector = "\\bbis\\b(?:\\s+(?:und\\s+mit|am))?";
+
+export function getPublicationRangeEvidence(value) {
   const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  const pair = `(${datePartPattern})\\s*(?:[–—-]|${wordRangeConnector})\\s*(${datePartPattern})`;
   const labelled = new RegExp(
-    `\\b(?:öffentliche\\s+auflage|auflage(?:frist|zeitraum)?)\\s*[:–—-]?\\s*(?:vom\\s+)?` +
-    `(${datePartPattern})\\s*(?:[–—-]|bis(?:\\s+und\\s+mit)?)\\s*(${datePartPattern})`,
+    `\\b(?:öffentliche\\s+auflage|auflage(?:frist|zeitraum)?)\\s*[:–—-]?\\s*(?:vom\\s+)?${pair}`,
     "gi"
   );
-  const matches = [...text.matchAll(labelled)].map(parseRangeMatch);
+  const displaySentence = new RegExp(
+    `\\b(?:liegt|liegen)\\s+vom\\s+${pair}\\s+(?:[^.!?]{0,120}\\s+)?öffentlich\\s+auf\\b`,
+    "gi"
+  );
+  const matches = [...text.matchAll(labelled), ...text.matchAll(displaySentence)].map(parseRangeMatch);
   if (matches.length) {
     const first = matches[0];
     const consistent = first.publicationDate && matches.every((range) =>
       range.publicationDate === first.publicationDate && range.deadlineDate === first.deadlineDate
     );
-    return consistent ? first : { publicationDate: "", deadlineDate: "" };
+    return { range: consistent ? first : noRange, contextual: true };
   }
 
   const dashMatch = text.match(new RegExp(`(${datePartPattern})\\s*[–—-]\\s*(${datePartPattern})`, "i"));
   const wordMatch = text.match(
-    new RegExp(`\\bvom\\b\\s*(${datePartPattern})[\\s\\S]{0,40}?\\bbis\\b(?:\\s+und\\s+mit)?\\s*(${datePartPattern})`, "i")
+    new RegExp(`\\bvom\\b\\s*(${datePartPattern})[\\s\\S]{0,40}?${wordRangeConnector}\\s*(${datePartPattern})`, "i")
   );
-  return parseRangeMatch(dashMatch || wordMatch);
+  return { range: parseRangeMatch(dashMatch || wordMatch), contextual: false };
+}
+
+export function extractPublicationDateRange(value) {
+  return { ...getPublicationRangeEvidence(value).range };
 }
 
 export function extractExplicitPublicationDate(value) {
@@ -117,10 +130,13 @@ function swissDateOnly(value) {
 }
 
 export function normalizeImportedDates({ publicationDate, deadlineDate, text, referenceDate = new Date() } = {}) {
-  const range = extractPublicationDateRange(text);
+  const evidence = getPublicationRangeEvidence(text);
+  const suppliedDeadline = normalizeDatePart(deadlineDate);
+  const range = !evidence.contextual && suppliedDeadline && evidence.range.deadlineDate !== suppliedDeadline
+    ? noRange : evidence.range;
   const declared = normalizeDatePart(publicationDate);
   const explicit = extractExplicitPublicationDate(text);
-  const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
+  const normalizedDeadline = range.deadlineDate || suppliedDeadline;
   const today = swissDateOnly(referenceDate);
   // Older imports may have copied the end of the range into both fields.
   const declaredIsRangeEnd = Boolean(range.publicationDate && declared === range.deadlineDate &&

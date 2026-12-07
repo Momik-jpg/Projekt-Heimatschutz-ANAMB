@@ -1,6 +1,10 @@
 // Datums- und Projekttyp-Extraktion aus Publikationstexten
 // Teil des Baugesuch-Imports (aus applicationsSyncParsing.js aufgeteilt).
-import { extractExplicitPublicationDate, extractPublicationDateRange } from "../domain/applicationImportNormalization.js";
+import {
+  extractExplicitPublicationDate,
+  extractPublicationDateRange,
+  getPublicationRangeEvidence
+} from "../domain/applicationImportNormalization.js";
 import {
   extractLabeledValue,
   sanitizeExtractedAddress,
@@ -94,9 +98,10 @@ export function extractPublicationDateFromText(value) {
   const text = normalizeWhitespace(value);
   const explicitPublication = extractExplicitPublicationDate(text);
   if (explicitPublication) return explicitPublication;
-  const range = extractDateRangeFromText(text);
+  const { range, contextual } = getPublicationRangeEvidence(text);
 
-  if (range.publicationDate) {
+  // Do not reparse the first date of an unresolved official-looking range.
+  if (range.publicationDate || contextual) {
     return range.publicationDate;
   }
 
@@ -118,13 +123,26 @@ export function extractPublicationDateFromText(value) {
   return firstMatch?.[1] ? normalizeDate(firstMatch[1]) : "";
 }
 
-export function extractDeadlineDateFromText(value) {
-  const text = normalizeWhitespace(value);
-  const range = extractDateRangeFromText(text);
+function getLabelledDeadline(text) {
+  const matcher = new RegExp(
+    `\\b(?:einsprach(?:e)?frist|auflagefrist|fristende)\\b[\\s:–—-]*` +
+    `(?:(?:bis(?:\\s+am)?|am)\\s+)?(${swissDateLikePatternSource})`,
+    "gi"
+  );
+  const dates = new Set([...text.matchAll(matcher)].map((match) => normalizeDate(match[1])).filter(Boolean));
+  return { found: dates.size > 0, date: dates.size === 1 ? [...dates][0] : "" };
+}
 
-  if (range.deadlineDate) {
-    return range.deadlineDate;
-  }
+export function extractDeadlineDateFromText(value, fallback = "") {
+  const text = normalizeWhitespace(value);
+  const { range, contextual } = getPublicationRangeEvidence(text);
+
+  // A source with its own conflicting dates does not inherit a page-wide fallback.
+  if (contextual) return range.deadlineDate;
+
+  const labelled = getLabelledDeadline(text);
+  if (labelled.found) return labelled.date;
+  if (range.deadlineDate) return range.deadlineDate;
 
   const contextualMatch = text.match(
     new RegExp(
@@ -133,11 +151,7 @@ export function extractDeadlineDateFromText(value) {
     )
   );
 
-  if (contextualMatch?.[1]) {
-    return normalizeDate(contextualMatch[1]);
-  }
-
-  return "";
+  return (contextualMatch?.[1] ? normalizeDate(contextualMatch[1]) : "") || fallback;
 }
 
 export function extractProjectTypeFromText(value, fallback = "", address = "", sourceUrl = "") {
@@ -325,6 +339,17 @@ export function extractProjectTypeFromPublicationTitle(value, address = "", sour
 export function extractPagePublicationDefaults(pageText) {
   const headerText = normalizeWhitespace(pageText).slice(0, 1600);
   const explicitPublication = extractExplicitPublicationDate(headerText);
+  const { range, contextual } = getPublicationRangeEvidence(headerText);
+  if (contextual) {
+    return {
+      publicationDate: explicitPublication || range.publicationDate,
+      deadlineDate: range.deadlineDate
+    };
+  }
+
+  const labelled = getLabelledDeadline(headerText);
+  if (labelled.found) return { publicationDate: explicitPublication, deadlineDate: labelled.date };
+
   const rangeMatch = headerText.match(
     new RegExp(
       `\\b(?:öffentliche auflage|auflage|publikation)\\b[\\s\\S]{0,80}?\\bvom\\b\\s*(${swissDateLikePatternSource})[\\s\\S]{0,40}?\\bbis\\b\\s*(${swissDateLikePatternSource})`,

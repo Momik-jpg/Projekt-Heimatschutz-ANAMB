@@ -264,7 +264,7 @@ export async function buildStructuredPublicationImportedItems(
     const bauplatz = extractStructuredPublicationField(block, "place");
     const blockText = normalizeWhitespace(stripHtml(block));
     const publicationDate = extractPublicationDateFromText(blockText) || pageDefaults.publicationDate || "";
-    const deadlineDate = extractDeadlineDateFromText(blockText) || pageDefaults.deadlineDate || "";
+    const deadlineDate = extractDeadlineDateFromText(blockText, pageDefaults.deadlineDate);
     const resolvedUrl = extractStructuredPublicationHref(block, source.sourceUrl);
     const includeMatcher = createSourcePatternMatcher(source.includePattern);
     const excludeMatcher = createSourcePatternMatcher(source.excludePattern);
@@ -744,10 +744,7 @@ export async function buildHtmlImportedItems(
       }
 
       const publicationDate = extractPublicationDateFromText(sourcePageText) || sourcePageDefaults.publicationDate || "";
-      const deadlineDate =
-        extractDeadlineDateFromText(sourcePageText) ||
-        sourcePageDefaults.deadlineDate ||
-        "";
+      const deadlineDate = extractDeadlineDateFromText(sourcePageText, sourcePageDefaults.deadlineDate);
       const projectType = normalizeImportedProjectType(
         extractProjectTypeFromText(sourcePageText, "Baugesuch", address, source.sourceUrl),
         source.sourceUrl

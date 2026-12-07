@@ -75,3 +75,57 @@ test("explizites Publikationsdatum im Seitenkopf funktioniert auch ohne Auflageb
     publicationDate: "2026-12-05", deadlineDate: ""
   });
 });
+
+
+test("explizite Publikation vor Auflage bleibt auch im Quelltext separat", () => {
+  const range = "Öffentliche Auflage vom 05.06.2026 bis 06.07.2026";
+  for (const label of [
+    "Publiziert am 02.06.2026",
+    "Publikationsdatum: 2026-06-02",
+    "Veröffentlicht am 2. Juni 2026"
+  ]) {
+    const text = `${range}. ${label}`;
+    assert.equal(extractPublicationDateFromText(text), "2026-06-02");
+    assert.equal(extractDeadlineDateFromText(text), "2026-07-06");
+    assert.deepEqual(extractPagePublicationDefaults(text), {
+      publicationDate: "2026-06-02", deadlineDate: "2026-07-06"
+    });
+  }
+  assert.equal(extractPublicationDateFromText(`Publiziert am 31.02.2026. ${range}`), "2026-06-05");
+});
+
+test("der Seitenkopf trennt den Auflagesatz von Sperrdaten und der Publikation", () => {
+  const text = "Publiziert am 5. Dezember 2026. Baustellen-Zufahrt gesperrt: 10.12.2026 – 15.12.2026. " +
+    "Die Pläne liegen vom Montag, 7. Dezember 2026 bis am Freitag, 15. Januar 2027 während der Öffnungszeiten öffentlich auf.";
+  assert.equal(extractDeadlineDateFromText(text), "2027-01-15");
+  assert.deepEqual(extractPagePublicationDefaults(text), {
+    publicationDate: "2026-12-05", deadlineDate: "2027-01-15"
+  });
+});
+
+test("widersprüchliche Auflageangaben werden nicht mit der ersten bis-Angabe aufgelöst", () => {
+  const text = "Publiziert am 5. Dezember 2026. Öffentliche Auflage vom 7. Dezember 2026 bis 15. Januar 2027. " +
+    "Die Pläne liegen vom 8. Dezember 2026 bis am 20. Januar 2027 öffentlich auf.";
+  assert.equal(extractPublicationDateFromText(text), "2026-12-05");
+  assert.equal(extractDeadlineDateFromText(text), "");
+  assert.deepEqual(extractPagePublicationDefaults(text), {
+    publicationDate: "2026-12-05", deadlineDate: ""
+  });
+});
+
+test("eine ausdrücklich bezeichnete Einsprachfrist schlägt einen sachfremden Datumsbereich", () => {
+  const notice = "Publiziert am 5. Dezember 2026. Baustellen-Zufahrt gesperrt: 10.12.2026 – 15.12.2026. " +
+    "Einsprachefrist bis am 15. Januar 2027.";
+  assert.equal(extractDeadlineDateFromText(notice), "2027-01-15");
+  assert.deepEqual(extractPagePublicationDefaults(notice), {
+    publicationDate: "2026-12-05", deadlineDate: "2027-01-15"
+  });
+});
+
+test("widersprüchlich beschriftete Einzelfristen werden nicht geraten", () => {
+  const notice = "Publiziert am 5. Dezember 2026. Fristende: 15.01.2027. Einsprachefrist: 20.01.2027.";
+  assert.equal(extractDeadlineDateFromText(notice), "");
+  assert.deepEqual(extractPagePublicationDefaults(notice), {
+    publicationDate: "2026-12-05", deadlineDate: ""
+  });
+});
