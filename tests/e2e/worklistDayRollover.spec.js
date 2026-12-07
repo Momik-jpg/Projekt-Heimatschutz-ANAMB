@@ -2,9 +2,34 @@ import { expect, test } from "@playwright/test";
 
 test.use({ timezoneId: "America/Los_Angeles" });
 
+async function installRolloverCases(page, origin) {
+  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.fallback() : route.abort());
+  const shared = {
+    municipality: "Aarau",
+    projectType: "Umbau",
+    workflowStatus: "new",
+    isRead: true,
+    deadlineProvenance: "explicit",
+    reconciliationStatus: "municipality-only"
+  };
+  const items = [
+    { ...shared, id: "BG-QA-SOURCE-OLD", address: "Fiktiver Weg 7, Aarau",
+      description: "Fiktive Werkstatt mit laufender Auflage", publicationDate: "2026-12-05", deadlineDate: "2027-01-15" },
+    { ...shared, id: "BG-QA-SOURCE-RECENT", address: "Fiktiver Weg 17, Aarau",
+      description: "Fiktiver neuerer Kontrollfall", publicationDate: "2027-01-08", deadlineDate: "2027-01-31" }
+  ];
+  // This spec tests browser time and UI state, not the persistence or source import.
+  // Both cases belong to this test; no previously seeded database is required.
+  await page.route("**/api/applications", (route) => route.fulfill({ json: { items } }));
+  for (const item of items) {
+    await page.route(`**/api/applications/${item.id}`, (route) => route.fulfill({ json: item }));
+    await page.route(`**/api/applications/${item.id}/comments`, (route) => route.fulfill({ json: { items: [] } }));
+  }
+}
+
 test("Die offene Arbeitsliste wechselt am Zürcher Tageswechsel, ohne den Entwurf zu ersetzen", async ({ page, baseURL }) => {
   const origin = new URL(baseURL).origin;
-  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await installRolloverCases(page, origin);
   await page.clock.install({ time: new Date("2027-01-15T22:55:00.000Z") });
   await page.goto("/");
   await page.locator("#loginUsername").fill("master");
@@ -46,7 +71,7 @@ test("Die offene Arbeitsliste wechselt am Zürcher Tageswechsel, ohne den Entwur
 
 test("Beim Zurückkehren in die Arbeitsliste erscheint sofort der Zürcher Tagesstand", async ({ page, baseURL }) => {
   const origin = new URL(baseURL).origin;
-  await page.route("**/*", (route) => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+  await installRolloverCases(page, origin);
   await page.clock.install({ time: new Date("2027-01-15T22:55:00.000Z") });
   await page.goto("/");
   await page.locator("#loginUsername").fill("master");
