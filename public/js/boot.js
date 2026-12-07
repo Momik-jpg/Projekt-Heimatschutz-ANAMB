@@ -249,16 +249,14 @@ function wireEvents() {
   });
   el.fltMun.addEventListener("change", (event) => {
     state.filters.municipality = event.target.value;
-    state.showOlder = false;
     renderMunicipalityOptions();
     renderTable();
   });
-  el.fltProt.addEventListener("change", (event) => { state.filters.protection = event.target.value; state.showOlder = false; renderTable(); });
-  el.fltWf.addEventListener("change", (event) => { state.filters.workflow = event.target.value; state.showOlder = false; renderTable(); });
+  el.fltProt.addEventListener("change", (event) => { state.filters.protection = event.target.value; renderTable(); });
+  el.fltWf.addEventListener("change", (event) => { state.filters.workflow = event.target.value; renderTable(); });
   el.resetFilters.addEventListener("click", () => {
     state.filters = { search: "", municipality: "", protection: "", workflow: "" };
     state.selectedRegions.clear();
-    state.showOlder = false;
     el.fltSearch.value = "";
     renderMunicipalityOptions();
     el.fltProt.value = "";

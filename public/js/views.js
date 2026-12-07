@@ -320,11 +320,12 @@ function renderTable(referenceDate = new Date()) {
     return;
   }
 
-  // A matching older case is a search result, not an item to hide under “More”.
-  // Keep the user's expansion choice intact for when they clear the search.
-  const searching = Boolean(state.filters.search.trim());
-  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item, referenceDate) <= 14);
-  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item, referenceDate) > 14);
+  // Show all matches for explicit filters, including older active cases.
+  // Keep the user's disclosure choice for when they clear those filters.
+  const { search, municipality, protection, workflow } = state.filters;
+  const filtering = Boolean(search.trim() || municipality || protection || workflow);
+  const primaryRows = filtering ? rows : rows.filter((item) => publicationAgeDays(item, referenceDate) <= 14);
+  const olderRows = filtering ? [] : rows.filter((item) => publicationAgeDays(item, referenceDate) > 14);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";
@@ -353,12 +354,12 @@ function renderTable(referenceDate = new Date()) {
     })
     .join("");
 
-  const recentMarkup = renderRows(recentRows);
+  const primaryMarkup = renderRows(primaryRows);
   const olderMarkup = state.showOlder ? renderRows(olderRows) : "";
   const olderControl = olderRows.length
     ? `<tr class="older-control-row"><td colspan="5"><button class="show-older" type="button" data-show-older aria-expanded="${state.showOlder}">${state.showOlder ? "Ältere Publikationen ausblenden" : `Mehr anzeigen · ${olderRows.length} vor über 14 Tagen publiziert`}</button></td></tr>`
     : "";
-  el.tbody.innerHTML = `${recentMarkup}${olderControl}${olderMarkup}`;
+  el.tbody.innerHTML = `${primaryMarkup}${olderControl}${olderMarkup}`;
   updateCaseListHint(olderRows);
   restoreWorklistFocus(previousFocus, olderRows);
 }

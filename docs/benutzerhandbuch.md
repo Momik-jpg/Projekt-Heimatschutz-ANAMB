@@ -148,6 +148,8 @@ Wenn kein exakter Standort vorliegt, erscheint statt einer falschen Karte ein kl
 
 ## Filter und Schnellauswahl
 
+Suche, Ort, AGIS-Treffer und Team-Status zeigen auch passende ältere aktive Fälle direkt. Ohne diese Filter wird die vorherige Ansicht mit «Mehr anzeigen» wiederhergestellt. Ausgewählte Fälle und ungespeicherte Notizen bleiben erhalten.
+
 ### Suche
 
 Die Suche durchsucht:
