@@ -60,3 +60,20 @@ test("extractPagePublicationDefaults", () => {
   });
   assert.deepEqual(extractPagePublicationDefaults("nichts"), { publicationDate: "", deadlineDate: "" });
 });
+
+test("explizite Publikation vor Auflage bleibt auch im Quelltext separat", () => {
+  const range = "Öffentliche Auflage vom 05.06.2026 bis 06.07.2026";
+  for (const label of [
+    "Publiziert am 02.06.2026",
+    "Publikationsdatum: 2026-06-02",
+    "Veröffentlicht am 2. Juni 2026"
+  ]) {
+    const text = `${range}. ${label}`;
+    assert.equal(extractPublicationDateFromText(text), "2026-06-02");
+    assert.equal(extractDeadlineDateFromText(text), "2026-07-06");
+    assert.deepEqual(extractPagePublicationDefaults(text), {
+      publicationDate: "2026-06-02", deadlineDate: "2026-07-06"
+    });
+  }
+  assert.equal(extractPublicationDateFromText(`Publiziert am 31.02.2026. ${range}`), "2026-06-05");
+});

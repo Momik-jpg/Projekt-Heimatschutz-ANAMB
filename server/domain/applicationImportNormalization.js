@@ -41,6 +41,18 @@ function normalizeDatePart(value, fallbackYear = 0) {
   );
 }
 
+export function extractExplicitPublicationDate(value) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  const labels = "(?:publikationsdatum|veröffentlichungsdatum|publiziert|veröffentlicht|publikation)";
+  const date = `(?:20\\d{2}-\\d{2}-\\d{2}|${numericDatePartPattern}|${textualDatePartPattern})`;
+  const pattern = new RegExp(`\\b${labels}(?:\\s+(?:am|vom))?\\s*:?\\s*(${date})(?![\\d/-]|\\.\\d)`, "gi");
+  for (const match of text.matchAll(pattern)) {
+    const parsed = normalizeDatePart(match[1]);
+    if (parsed) return parsed;
+  }
+  return "";
+}
+
 function explicitYear(value) {
   return Number(String(value ?? "").match(/20\d{2}/)?.[0] ?? 0);
 }
@@ -87,11 +99,17 @@ function localDateOnly(value) {
 
 export function normalizeImportedDates({ publicationDate, deadlineDate, text, referenceDate = new Date() } = {}) {
   const range = extractPublicationDateRange(text);
-  let normalizedPublication = range.publicationDate || normalizeDatePart(publicationDate);
-  const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
   const today = localDateOnly(referenceDate);
-
-  if (today && normalizedPublication > today) normalizedPublication = "";
+  const reportedPublication = normalizeDatePart(publicationDate);
+  const labeledPublication = extractExplicitPublicationDate(text);
+  const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
+  const isPlausiblePublication = date => date && (!today || date <= today);
+  // The beginning of the display period is a fallback, not the publication date.
+  const reportedBeforeDisplay = reportedPublication && reportedPublication < range.publicationDate
+    ? reportedPublication : "";
+  const normalizedPublication = [
+    labeledPublication, reportedBeforeDisplay, range.publicationDate, reportedPublication
+  ].find(isPlausiblePublication) || "";
   return { publicationDate: normalizedPublication, deadlineDate: normalizedDeadline };
 }
 

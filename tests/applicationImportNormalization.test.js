@@ -96,3 +96,20 @@ test("cleanImportedAddress: Entities, alternative Abbruchphrase, Trailing-Zeiche
   assert.equal(cleanImportedAddress("Seestrasse 9 Einsprachen sind schriftlich einzureichen"), "Seestrasse 9");
   assert.equal(cleanImportedAddress("Bergweg 3 ,;:"), "Bergweg 3");
 });
+
+test("hält das Publikationsdatum getrennt vom Beginn der Auflage", () => {
+  const referenceDate = new Date("2026-06-20T12:00:00Z");
+  const range = "Öffentliche Auflage vom 5. Juni bis 6. Juli 2026";
+  assert.deepEqual(
+    normalizeImportedDates({ publicationDate: "2026-06-02", text: range, referenceDate }),
+    { publicationDate: "2026-06-02", deadlineDate: "2026-07-06" }
+  );
+  assert.deepEqual(
+    normalizeImportedDates({ publicationDate: "2026-06-05", text: `Publiziert am 2. Juni 2026. ${range}`, referenceDate }),
+    { publicationDate: "2026-06-02", deadlineDate: "2026-07-06" }
+  );
+  assert.deepEqual(
+    normalizeImportedDates({ text: `Publikationsdatum: 2026-06-25. ${range}`, referenceDate }),
+    { publicationDate: "2026-06-05", deadlineDate: "2026-07-06" }
+  );
+});
