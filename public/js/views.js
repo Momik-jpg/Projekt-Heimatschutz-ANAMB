@@ -96,9 +96,9 @@ function readableAddress(item) {
   return address || "Adresse prüfen";
 }
 
-function dueMeta(item) {
+function dueMeta(item, referenceDate = new Date()) {
   const workflow = item.workflowStatus;
-  const days = daysUntil(objectionDeadline(item));
+  const days = daysUntil(objectionDeadline(item), referenceDate);
   if (workflow === "cleared" || workflow === "archived") return { cls: "due-ok", txt: "abgeschlossen", days };
   if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Kein internes Prüfdatum", days };
   if (days <= 0) return { cls: "due-over", txt: formatDueRelative(days), days };
@@ -171,8 +171,8 @@ function matchesFilters(item, { parcels, searchTerms }) {
   });
 }
 
-function sortableValue(item, key) {
-  if (key === "dueDays") return dueMeta(item).days;
+function sortableValue(item, key, referenceDate) {
+  if (key === "dueDays") return dueMeta(item, referenceDate).days;
   return String(item[key] ?? "").toLowerCase();
 }
 
@@ -182,8 +182,8 @@ function visibleItems(referenceDate = new Date()) {
     .filter((item) => matchesTab(item) && matchesFilters(item, query))
     .slice()
     .sort((a, b) => {
-      const av = sortableValue(a, state.sortKey);
-      const bv = sortableValue(b, state.sortKey);
+      const av = sortableValue(a, state.sortKey, referenceDate);
+      const bv = sortableValue(b, state.sortKey, referenceDate);
       const order = state.sortKey === "municipality"
         ? municipalityCollator.compare(av, bv)
         : av < bv ? -1 : av > bv ? 1 : 0;
@@ -294,7 +294,7 @@ function restoreWorklistFocus(previous, olderRows = []) {
   else el.fltSearch.focus();
 }
 
-function renderTable() {
+function renderTable(referenceDate = new Date()) {
   const activeElement = document.activeElement;
   const previousFocus = el.tbody.contains(activeElement) ? activeElement : null;
   $$("#view-work th[data-sort]").forEach((header) => {
@@ -304,7 +304,7 @@ function renderTable() {
       header.removeAttribute("aria-sort");
     }
   });
-  const rows = visibleItems();
+  const rows = visibleItems(referenceDate);
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
   const resultLabel = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
   if (el.resultCount.textContent !== resultLabel) el.resultCount.textContent = resultLabel;
@@ -323,8 +323,8 @@ function renderTable() {
   // A matching older case is a search result, not an item to hide under “More”.
   // Keep the user's expansion choice intact for when they clear the search.
   const searching = Boolean(state.filters.search.trim());
-  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item) > 14);
+  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item, referenceDate) <= 14);
+  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item, referenceDate) > 14);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";
@@ -335,7 +335,7 @@ function renderTable() {
     .map((item) => {
       const protection = protectionMeta(item);
       const workflow = workflowMeta(item);
-      const due = dueMeta(item);
+      const due = dueMeta(item, referenceDate);
       const reconciliation = reconciliationMeta(item);
       const sourceContext = [item.region || item.source || "Baugesuch", reconciliation.short].filter(Boolean).join(" · ");
       const classes = [

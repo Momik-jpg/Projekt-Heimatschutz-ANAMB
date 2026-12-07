@@ -577,10 +577,35 @@ async function restoreSession() {
   await maybeRevealMasterSetup();
 }
 
+function wireWorklistDayRefresh() {
+  let day = swissCivilDate(new Date());
+  const refreshDay = () => {
+    if (document.hidden) return;
+    const now = new Date();
+    const nextDay = swissCivilDate(now);
+    if (nextDay === day) return;
+    day = nextDay;
+    if (!state.currentUser) return;
+
+    updateTabCounts(now);
+    renderTable(now);
+    // Keep the current selection and its edit form. Only the date displays
+    // change, even if the case is no longer in the active list.
+    const item = state.items.find((entry) => entry.id === state.selectedId);
+    if (item) {
+      renderDetailReviewDate(item, now);
+      renderTimeline(item, now);
+    }
+  };
+  window.setInterval(refreshDay, 30_000);
+  document.addEventListener("visibilitychange", refreshDay);
+}
+
 async function init() {
   collectElements();
   wirePasswordToggles();
   wireEvents();
+  wireWorklistDayRefresh();
   applyThemePreference(localStorage.getItem("hsa-dark") === "1", false);
   applyLargeTextPreference(localStorage.getItem("hsa-large") === "1", false);
   await restoreSession();

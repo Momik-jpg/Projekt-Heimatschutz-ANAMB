@@ -228,10 +228,10 @@ function agisHref(item) {
   return buildAgisDataLink(item) || ONLINEKARTEN_URL;
 }
 
-function renderTimeline(item) {
+function renderTimeline(item, referenceDate = new Date()) {
   const rankMap = { new: 2, "under-review": 2, escalated: 2, cleared: 4, archived: 4 };
   const rank = rankMap[item.workflowStatus] ?? 1;
-  const due = dueMeta(item);
+  const due = dueMeta(item, referenceDate);
   const steps = [
     { title: "Eingegangen", meta: `Publiziert ${formatDate(item.publicationDate)}` },
     { title: "AGIS-Prüfung", meta: item.agisMatch || protectionMeta(item).label },
@@ -355,6 +355,11 @@ function preferredMunicipalitySourceLink(item) {
   return { url: "", label: "Gemeindequelle öffnen", name: "" };
 }
 
+function renderDetailReviewDate(item, referenceDate = new Date()) {
+  const due = dueMeta(item, referenceDate);
+  el.fDue.innerHTML = `${escapeHtml(formatDate(objectionDeadline(item)))} <span class="cell-due-meta cell-due-meta-inline ${due.cls}">· ${escapeHtml(due.txt)}</span>`;
+}
+
 function renderDetail(decisionFieldsBeforeRequest = null) {
   renderApplicationCommentDraft();
   const item = state.items.find((entry) => entry.id === state.selectedId) ?? null;
@@ -371,7 +376,6 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
   }
 
   const protection = protectionMeta(item);
-  const due = dueMeta(item);
   el.detailEmpty.classList.add("hidden");
   el.detailBody.classList.remove("hidden");
   el.detailStatusBadge.innerHTML = `<span class="hit ${protection.cls}">${escapeHtml(protection.label)}</span>`;
@@ -380,7 +384,7 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
   el.fAddr.textContent = readableAddress(item);
   el.fParcel.textContent = item.parcel || "-";
   el.fPub.textContent = formatDate(item.publicationDate);
-  el.fDue.innerHTML = `${escapeHtml(formatDate(objectionDeadline(item)))} <span class="cell-due-meta cell-due-meta-inline ${due.cls}">· ${escapeHtml(due.txt)}</span>`;
+  renderDetailReviewDate(item);
   el.fAgis.textContent = item.agisMatch || protection.label;
   el.fProject.textContent = readableProject(item);
   const scaleText = (() => {
