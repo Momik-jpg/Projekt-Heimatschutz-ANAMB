@@ -15,7 +15,12 @@ let decisionRevision = 0;
 let displayedDecision = null;
 let decisionSession = 0;
 
+function syncDecisionLeaveGuard() {
+  setUnsavedDraftSource("decisions", caseDecisionDrafts.size > 0 || pendingDecisionWrites.size > 0);
+}
+
 function updateDecisionSubmitState() {
+  syncDecisionLeaveGuard();
   const pending = pendingDecisionWrites.has(state.selectedId);
   if (el.saveBtn) el.saveBtn.disabled = pending;
   if (el.clearBtn) el.clearBtn.disabled = pending;
@@ -42,6 +47,7 @@ function rememberCurrentCaseDecision() {
   );
   if (Object.keys(draft).length) caseDecisionDrafts.set(id, draft);
   else caseDecisionDrafts.delete(id);
+  syncDecisionLeaveGuard();
 }
 
 function resetApplicationDecisionDrafts() {
@@ -67,6 +73,7 @@ function clearAcceptedDecisionFields(id, changes, updated, fieldsAtSave) {
     }
   }
   if (!Object.keys(draft).length) caseDecisionDrafts.delete(id);
+  syncDecisionLeaveGuard();
 }
 
 function decisionListReadStamp() {

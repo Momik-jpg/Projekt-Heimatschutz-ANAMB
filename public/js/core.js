@@ -659,3 +659,22 @@ function showAuthPanel(name) {
   if (name === "register") ensureTurnstile(el.registerTurnstile);
   if (name === "forgot") ensureTurnstile(el.forgotTurnstile);
 }
+
+// Drafts stay in memory. Warn only while leaving the page could discard one.
+const unsavedDraftSources = new Set();
+
+function warnUnsavedBeforeUnload(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function setUnsavedDraftSource(source, dirty) {
+  const wasProtected = unsavedDraftSources.size > 0;
+  if (dirty) unsavedDraftSources.add(source);
+  else unsavedDraftSources.delete(source);
+
+  const protect = unsavedDraftSources.size > 0;
+  if (protect === wasProtected) return;
+  if (protect) window.addEventListener("beforeunload", warnUnsavedBeforeUnload);
+  else window.removeEventListener("beforeunload", warnUnsavedBeforeUnload);
+}

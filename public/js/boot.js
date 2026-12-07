@@ -310,6 +310,9 @@ function wireEvents() {
   el.syncBtn.addEventListener("click", () => runManualSync(false));
   el.runImport.addEventListener("click", () => runManualSync(true));
 
+  el.fWorkflow.addEventListener("change", rememberCurrentCaseDecision);
+  el.fAssignee.addEventListener("input", rememberCurrentCaseDecision);
+  el.fNote.addEventListener("input", rememberCurrentCaseDecision);
   el.saveBtn.closest("form").addEventListener("submit", async (event) => {
     event.preventDefault();
     try {
