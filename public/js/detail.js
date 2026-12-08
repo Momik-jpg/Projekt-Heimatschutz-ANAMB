@@ -757,10 +757,8 @@ async function patchSelectedApplication(changes, message) {
 }
 
 function nextOpen() {
-  const open = visibleItems().filter((item) => ["new", "under-review", "escalated"].includes(item.workflowStatus));
-  if (!open.length) return;
-  const index = open.findIndex((item) => item.id === state.selectedId);
-  const next = open[(index + 1) % open.length];
+  const next = nextOpenApplication();
+  if (!next) return;
   selectItem(next.id);
   const row = $(`#tbody tr[data-id="${CSS.escape(next.id)}"]`);
   row?.scrollIntoView({ block: "center" });
