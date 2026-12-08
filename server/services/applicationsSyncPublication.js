@@ -1,6 +1,6 @@
 // Datums- und Projekttyp-Extraktion aus Publikationstexten
 // Teil des Baugesuch-Imports (aus applicationsSyncParsing.js aufgeteilt).
-import { extractPublicationDateRange } from "../domain/applicationImportNormalization.js";
+import { extractExplicitPublicationDate, extractPublicationDateRange } from "../domain/applicationImportNormalization.js";
 import {
   extractLabeledValue,
   sanitizeExtractedAddress,
@@ -92,8 +92,10 @@ export function extractDateRangeFromText(value) {
 
 export function extractPublicationDateFromText(value) {
   const text = normalizeWhitespace(value);
-  const range = extractDateRangeFromText(text);
+  const labeledPublication = extractExplicitPublicationDate(text);
+  if (labeledPublication) return labeledPublication;
 
+  const range = extractDateRangeFromText(text);
   if (range.publicationDate) {
     return range.publicationDate;
   }
@@ -322,6 +324,7 @@ export function extractProjectTypeFromPublicationTitle(value, address = "", sour
 
 export function extractPagePublicationDefaults(pageText) {
   const headerText = normalizeWhitespace(pageText).slice(0, 1600);
+  const labeledPublication = extractExplicitPublicationDate(headerText);
   const rangeMatch = headerText.match(
     new RegExp(
       `\\b(?:öffentliche auflage|auflage|publikation)\\b[\\s\\S]{0,80}?\\bvom\\b\\s*(${swissDateLikePatternSource})[\\s\\S]{0,40}?\\bbis\\b\\s*(${swissDateLikePatternSource})`,
@@ -331,10 +334,12 @@ export function extractPagePublicationDefaults(pageText) {
 
   if (rangeMatch?.[1] && rangeMatch?.[2]) {
     return {
-      publicationDate: normalizeDate(rangeMatch[1]),
+      publicationDate: labeledPublication || normalizeDate(rangeMatch[1]),
       deadlineDate: normalizeDate(rangeMatch[2])
     };
   }
+
+  if (labeledPublication) return { publicationDate: labeledPublication, deadlineDate: "" };
 
   const isoDateMatch = headerText.match(/\b(20\d{2}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:\d{2}|Z)?)?/);
 

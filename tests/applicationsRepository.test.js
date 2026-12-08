@@ -78,3 +78,20 @@ test("getDashboard liefert Kennzahlen", () => {
   assert.ok(dashboard);
   assert.ok(Array.isArray(dashboard.municipalities));
 });
+
+test("behält beim Speichern Publikationsdatum und Auflagefrist getrennt", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repo = createApplicationsRepository(db);
+    repo.importItems([{
+      ...makeItem({ ref: "REF-DATES" }),
+      publicationDate: "2026-06-02",
+      description: "Öffentliche Auflage vom 5. Juni bis 6. Juli 2026"
+    }]);
+    const [saved] = repo.list();
+    assert.equal(saved.publicationDate, "2026-06-02");
+    assert.equal(saved.deadlineDate, "2026-07-06");
+  } finally {
+    db.close();
+  }
+});

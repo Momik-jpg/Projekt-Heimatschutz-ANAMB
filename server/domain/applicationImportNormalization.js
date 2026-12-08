@@ -41,6 +41,18 @@ function normalizeDatePart(value, fallbackYear = 0) {
   );
 }
 
+export function extractExplicitPublicationDate(value) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  const labels = "(?:publikationsdatum|veröffentlichungsdatum|publiziert|veröffentlicht|publikation)";
+  const date = `(?:20\\d{2}-\\d{2}-\\d{2}|${numericDatePartPattern}|${textualDatePartPattern})`;
+  const pattern = new RegExp(`\\b${labels}(?:\\s+(?:am|vom))?\\s*:?\\s*(${date})(?![\\d/-]|\\.\\d)`, "gi");
+  for (const match of text.matchAll(pattern)) {
+    const parsed = normalizeDatePart(match[1]);
+    if (parsed) return parsed;
+  }
+  return "";
+}
+
 function explicitYear(value) {
   return Number(String(value ?? "").match(/20\d{2}/)?.[0] ?? 0);
 }
@@ -54,15 +66,23 @@ export function extractPublicationDateRange(value) {
   const match = dashMatch || wordMatch;
   if (!match?.[1] || !match?.[2]) return { publicationDate: "", deadlineDate: "" };
 
-  const year = explicitYear(match[2]) || explicitYear(match[1]);
+  const startYear = explicitYear(match[1]);
+  const endYear = explicitYear(match[2]);
+  const year = endYear || startYear;
   if (!year) return { publicationDate: "", deadlineDate: "" };
 
   let publicationDate = normalizeDatePart(match[1], year);
-  const deadlineDate = normalizeDatePart(match[2], year);
-  if (publicationDate && deadlineDate && publicationDate > deadlineDate && !explicitYear(match[1])) {
-    publicationDate = normalizeDatePart(match[1], year - 1);
+  let deadlineDate = normalizeDatePart(match[2], year);
+  const crossesNewYear = publicationDate.slice(5, 7) === "12" && deadlineDate.slice(5, 7) === "01";
+  // A reversed range (e.g. 22–15 October) is not evidence for the previous year.
+  if (crossesNewYear && publicationDate > deadlineDate) {
+    if (!startYear) {
+      publicationDate = normalizeDatePart(match[1], year - 1);
+    } else if (!endYear) {
+      deadlineDate = normalizeDatePart(match[2], year + 1);
+    }
   }
-  return publicationDate && deadlineDate
+  return publicationDate && deadlineDate && publicationDate <= deadlineDate
     ? { publicationDate, deadlineDate }
     : { publicationDate: "", deadlineDate: "" };
 }
@@ -79,11 +99,17 @@ function localDateOnly(value) {
 
 export function normalizeImportedDates({ publicationDate, deadlineDate, text, referenceDate = new Date() } = {}) {
   const range = extractPublicationDateRange(text);
-  let normalizedPublication = range.publicationDate || normalizeDatePart(publicationDate);
-  const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
   const today = localDateOnly(referenceDate);
-
-  if (today && normalizedPublication > today) normalizedPublication = "";
+  const reportedPublication = normalizeDatePart(publicationDate);
+  const labeledPublication = extractExplicitPublicationDate(text);
+  const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
+  const isPlausiblePublication = date => date && (!today || date <= today);
+  // The beginning of the display period is a fallback, not the publication date.
+  const reportedBeforeDisplay = reportedPublication && reportedPublication < range.publicationDate
+    ? reportedPublication : "";
+  const normalizedPublication = [
+    labeledPublication, reportedBeforeDisplay, range.publicationDate, reportedPublication
+  ].find(isPlausiblePublication) || "";
   return { publicationDate: normalizedPublication, deadlineDate: normalizedDeadline };
 }
 

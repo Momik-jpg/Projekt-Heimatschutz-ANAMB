@@ -202,8 +202,16 @@ function renderMunicipalityOptions() {
   el.fltMun.value = selected;
 }
 
+function nextOpenApplication(rows = visibleItems()) {
+  const open = rows.filter((item) => ["new", "under-review", "escalated"].includes(item.workflowStatus));
+  if (!open.length || (open.length === 1 && open[0].id === state.selectedId)) return null;
+  const index = open.findIndex((item) => item.id === state.selectedId);
+  return open[(index + 1) % open.length];
+}
+
 function renderTable() {
   const rows = visibleItems();
+  el.nextOpen.disabled = !nextOpenApplication(rows);
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
   el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
 

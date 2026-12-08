@@ -135,3 +135,32 @@ test("Verwaltung: Konten-Liste bietet Sperren und Löschen", async ({ page }) =>
   await expect(page.locator(".modal-msg")).toContainText("sperren");
   await page.locator('[data-modal="cancel"]').click();
 });
+
+test("Verwaltung: Gemeindequellen bleiben ohne Umlaute auffindbar", async ({ page }) => {
+  await page.route("**/api/admin/municipality-sources", (route) => route.fulfill({
+    json: {
+      items: [],
+      catalogItems: [
+        { municipality: "Küttigen", primarySourceName: "Beispielportal", primarySourceOperator: "Region Ost" },
+        { municipality: "Möhlin", primarySourceName: "Beispielportal", rationale: "Quelle prüfen" }
+      ]
+    }
+  }));
+  await loginAsMaster(page);
+  await page.locator('button.nav-item[data-view="admin"]').click();
+  const rows = page.locator("#srcBody tr").filter({ has: page.locator(".adm-name") });
+  await expect(rows).toHaveCount(2);
+
+  const search = page.getByRole("searchbox", { name: "Gemeindequellen durchsuchen" });
+  await search.fill("Kuettigen portal");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Küttigen");
+  await search.fill("mohlin prufen");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Möhlin");
+  await search.fill("nichtvorhanden");
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText("Keine passenden Gemeindequellen.")).toBeVisible();
+  await search.fill("   ");
+  await expect(rows).toHaveCount(2);
+});

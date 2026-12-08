@@ -519,6 +519,14 @@ function qualityMeta(source) {
   return { level: 0, cls: "q-none", label: "Offen", note: source.rationale || "Quelle erfassen" };
 }
 
+function sourceSearchForms(text) {
+  const decomposed = text.toLowerCase().normalize("NFD").replaceAll("ß", "ss");
+  return {
+    plain: decomposed.replace(/\p{M}/gu, ""),
+    expanded: decomposed.replace(/([aou])\u0308/g, "$1e").replace(/\p{M}/gu, "")
+  };
+}
+
 function sourceRows() {
   const byOperationalId = new Map(state.municipalitySources.map((source) => [source.id, source]));
   const catalog = state.sourceCatalog.length
@@ -534,9 +542,15 @@ function sourceRows() {
         rating: source.enabled ? "B" : "D",
         rationale: source.notes
       }));
-  const q = state.sourceSearch.toLowerCase();
+  const terms = state.sourceSearch.trim().split(/\s+/u).filter(Boolean).map(sourceSearchForms);
   return catalog
-    .filter((source) => !q || [source.municipality, source.primarySourceName, source.rationale].join(" ").toLowerCase().includes(q))
+    .filter((source) => {
+      if (terms.length === 0) return true;
+      const searchable = sourceSearchForms(
+        [source.municipality, source.primarySourceName, source.primarySourceOperator, source.rationale].join(" ")
+      );
+      return terms.every((term) => searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded));
+    })
     .map((source) => ({ ...source, operational: byOperationalId.get(source.operationalId) }))
     .sort((a, b) => String(a.municipality).localeCompare(String(b.municipality), "de-CH"));
 }
@@ -576,6 +590,10 @@ function renderSources() {
     return;
   }
   const rows = sourceRows();
+  if (rows.length === 0) {
+    el.srcBody.innerHTML = '<tr><td colspan="8"><div class="empty-state">Keine passenden Gemeindequellen.</div></td></tr>';
+    return;
+  }
   const hitsByMunicipality = new Map();
   state.items.forEach((item) => {
     hitsByMunicipality.set(item.municipality, (hitsByMunicipality.get(item.municipality) ?? 0) + 1);
@@ -739,10 +757,8 @@ async function patchSelectedApplication(changes, message) {
 }
 
 function nextOpen() {
-  const open = visibleItems().filter((item) => ["new", "under-review", "escalated"].includes(item.workflowStatus));
-  if (!open.length) return;
-  const index = open.findIndex((item) => item.id === state.selectedId);
-  const next = open[(index + 1) % open.length];
+  const next = nextOpenApplication();
+  if (!next) return;
   selectItem(next.id);
   const row = $(`#tbody tr[data-id="${CSS.escape(next.id)}"]`);
   row?.scrollIntoView({ block: "center" });
@@ -750,7 +766,9 @@ function nextOpen() {
 
 function switchView(view) {
   $$(".nav-item").forEach((button) => {
-    button.classList.toggle("active", button.dataset.view === view);
+    const active = button.dataset.view === view;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
   });
   $$(".view").forEach((node) => {
     node.classList.toggle("active", node.id === `view-${view}`);
@@ -759,7 +777,9 @@ function switchView(view) {
 
 function switchPane(pane) {
   $$(".rail-item").forEach((button) => {
-    button.classList.toggle("active", button.dataset.pane === pane);
+    const active = button.dataset.pane === pane;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", String(active));
   });
   $$(".admin-pane").forEach((node) => {
     node.classList.toggle("active", node.id === `pane-${pane}`);
