@@ -185,6 +185,20 @@ function publicationAgeDays(item, referenceDate = new Date()) {
   return Number.isFinite(days) ? 0 - days : 0;
 }
 
+const zurichRetentionDate = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit"
+});
+
+function hasOpenRecordedDeadline(item, referenceDate) {
+  if (item.workflowStatus === "cleared" || item.deadlineProvenance !== "explicit") return false;
+  const deadline = item.deadlineDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline ?? "") || Number.isNaN(referenceDate.getTime())) return false;
+  const date = new Date(`${deadline}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== deadline) return false;
+  const parts = Object.fromEntries(zurichRetentionDate.formatToParts(referenceDate).map(({ type, value }) => [type, value]));
+  return deadline >= `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 function isActiveApplication(item, referenceDate = new Date()) {
   const inactiveReconciliationStatuses = new Set([
     "missing-publication",
@@ -197,7 +211,7 @@ function isActiveApplication(item, referenceDate = new Date()) {
   if (inactiveReconciliationStatuses.has(String(item.reconciliationStatus ?? ""))) return false;
   if (item.workflowStatus === "archived" || item.archivedAt) return false;
   if (!objectionDeadline(item)) return false;
-  return publicationAgeDays(item, referenceDate) <= 31;
+  return publicationAgeDays(item, referenceDate) <= 31 || hasOpenRecordedDeadline(item, referenceDate);
 }
 
 function activeItems(referenceDate = new Date()) {

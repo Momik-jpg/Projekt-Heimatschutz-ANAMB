@@ -81,3 +81,23 @@ test("Arbeitslisten-Zähler berücksichtigen nur aktive Fälle", () => {
   assert.equal(countNodes.important.textContent, "1");
   assert.equal(context.el.navWorkCount.textContent, "1");
 });
+
+test("belegte spätere Frist hält alten aktiven Fall bis zum Zürcher Tagesende in der Arbeitsliste", () => {
+  const example = {
+    publicationDate: "2026-12-05", deadlineDate: "2027-01-21", deadlineProvenance: "explicit", workflowStatus: "new"
+  };
+  const { context } = createContext([
+    { id: "OFFEN", ...example },
+    { id: "SCHAETZUNG", ...example, deadlineProvenance: "derived-rule" },
+    { id: "ERLEDIGT", ...example, workflowStatus: "cleared" },
+    { id: "ARCHIVIERT", ...example, workflowStatus: "archived" },
+    { id: "KONFLIKT", ...example, reconciliationStatus: "conflict-review" },
+    { id: "UNGUELTIG", ...example, deadlineDate: "2027-02-30" }
+  ]);
+  function visibleAt(date) {
+    return [...vm.runInContext(`visibleItems(new Date(${JSON.stringify(date)})).map((item) => item.id)`, context)];
+  }
+  assert.deepEqual(visibleAt("2027-01-06T11:00:00.000Z"), ["OFFEN"]);
+  assert.deepEqual(visibleAt("2027-01-21T22:59:00.000Z"), ["OFFEN"]);
+  assert.deepEqual(visibleAt("2027-01-21T23:00:00.000Z"), []);
+});
