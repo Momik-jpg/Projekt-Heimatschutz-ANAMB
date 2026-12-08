@@ -25,7 +25,12 @@ export function resolveMailConfig(base = {}, env = process.env) {
   };
 }
 
-export function createMailService({ getConfig, logger = console } = {}) {
+async function createSmtpTransport(options) {
+  const { default: nodemailer } = await import("nodemailer");
+  return nodemailer.createTransport(options);
+}
+
+export function createMailService({ getConfig, logger = console, createTransport = createSmtpTransport } = {}) {
   function readConfig() {
     const base = typeof getConfig === "function" ? getConfig() ?? {} : {};
     return resolveMailConfig(base);
@@ -48,8 +53,7 @@ export function createMailService({ getConfig, logger = console } = {}) {
         throw new Error("Kein Empfänger angegeben.");
       }
 
-      const { default: nodemailer } = await import("nodemailer");
-      const transport = nodemailer.createTransport({
+      const transport = await createTransport({
         host: config.host,
         port: config.port,
         secure: config.secure,
