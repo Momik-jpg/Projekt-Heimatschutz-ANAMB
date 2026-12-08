@@ -1,7 +1,18 @@
 function showLoggedOut() {
-  state.currentUser = null;
+  setSessionUser(null);
   state.items = [];
   state.selectedId = null;
+  state.dashboard = null;
+  state.syncStatus = null;
+  state.municipalitySources = [];
+  state.sourceCatalog = [];
+  state.sourceReport = null;
+  state.sourceSummary = null;
+  state.registrationKeys = [];
+  state.adminUsers = [];
+  if (el.keysBody) el.keysBody.textContent = "";
+  resetApplicationComments();
+  resetApplicationDecisionDrafts();
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.loginTotpField?.classList.add("hidden");
@@ -12,7 +23,7 @@ function showLoggedOut() {
 }
 
 function showAuthenticated(user) {
-  state.currentUser = user;
+  setSessionUser(user);
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.sessionUserName.textContent = user?.displayName ?? "-";

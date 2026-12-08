@@ -164,3 +164,57 @@ test("Verwaltung: Gemeindequellen bleiben ohne Umlaute auffindbar", async ({ pag
   await search.fill("   ");
   await expect(rows).toHaveCount(2);
 });
+
+test("Team-Austausch: jeder Fall behält seinen eigenen Kommentarentwurf", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+  await page.route("**/api/agis/features**", (route) => route.abort());
+  await page.route("**/api/applications/*/comments", (route) => route.fulfill({ json: { items: [] } }));
+
+  const openButtons = page.locator("[data-open-application]");
+  const firstId = await openButtons.first().getAttribute("data-open-application");
+  const secondId = await openButtons.nth(1).getAttribute("data-open-application");
+  expect(firstId).not.toBe(secondId);
+  const first = page.locator(`[data-open-application="${firstId}"]`);
+  const second = page.locator(`[data-open-application="${secondId}"]`);
+  const comment = page.getByRole("textbox", { name: "Kommentar zum ausgewählten Baugesuch" });
+
+  await first.click();
+  await page.locator(".team summary").click();
+  await comment.fill("Entwurf für das erste Baugesuch");
+  await second.click();
+  await expect(comment).toHaveValue("");
+  await comment.fill("Entwurf für das zweite Baugesuch");
+  await first.click();
+  await expect(comment).toHaveValue("Entwurf für das erste Baugesuch");
+  await second.click();
+  await expect(comment).toHaveValue("Entwurf für das zweite Baugesuch");
+});
+
+test("spät geladene Falldetails lassen eine begonnene Notiz unverändert", async ({ page }) => {
+  await loginAsMaster(page);
+  await revealOlderRowsIfNeeded(page);
+  await page.route("**/api/agis/features**", (route) => route.abort());
+
+  const opener = page.locator("[data-open-application]").first();
+  const id = await opener.getAttribute("data-open-application");
+  const requested = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  await page.route(`**/api/applications/${encodeURIComponent(id)}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    requested.resolve();
+    await release.promise;
+    await route.fulfill({ response, json: { ...body, note: "Servernotiz", assignee: "Testteam aus Detailantwort" } });
+  });
+
+  try {
+    await opener.click();
+    await requested.promise;
+    await page.getByRole("textbox", { name: "Interne Notiz" }).fill("Noch nicht gespeicherte Notiz");
+  } finally {
+    release.resolve();
+  }
+  await expect(page.getByRole("textbox", { name: "Zuständig" })).toHaveValue("Testteam aus Detailantwort");
+  await expect(page.getByRole("textbox", { name: "Interne Notiz" })).toHaveValue("Noch nicht gespeicherte Notiz");
+});

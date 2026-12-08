@@ -73,6 +73,21 @@ const state = {
   turnstileWidgets: {}
 };
 
+let sessionEpoch = 0;
+
+function setSessionUser(user) {
+  state.currentUser = user;
+  sessionEpoch++;
+}
+
+function sessionReadStamp() {
+  return sessionEpoch;
+}
+
+function isCurrentSession(stamp) {
+  return stamp === sessionEpoch;
+}
+
 const mapState = {
   instance: null,
   marker: null,
@@ -189,6 +204,7 @@ function collectElements() {
     fAssignee: $("#fAssignee"),
     fNote: $("#fNote"),
     saveBtn: $("#saveBtn"),
+    decisionPending: $("#decisionPending"),
     clearBtn: $("#clearBtn"),
     nextOpen: $("#nextOpen"),
     commentCount: $("#commentCount"),
@@ -543,6 +559,7 @@ function uiPrompt(message, { title = "Eingabe", label = "", value = "", inputTyp
 }
 
 async function requestJson(url, options = {}) {
+  const stamp = sessionReadStamp();
   const { method = "GET", body, skipSessionReset = false, signal } = options;
   const headers = { Accept: "application/json" };
   const requestOptions = { method, headers, credentials: "same-origin" };
@@ -559,7 +576,7 @@ async function requestJson(url, options = {}) {
 
   if (!response.ok) {
     const message = typeof payload === "object" && payload?.error ? payload.error : `Request fehlgeschlagen (${response.status})`;
-    if (response.status === 401 && !skipSessionReset) {
+    if (response.status === 401 && !skipSessionReset && isCurrentSession(stamp)) {
       showLoggedOut();
     }
     throw new ApiError(message, response.status, payload);

@@ -167,6 +167,7 @@ function wireEvents() {
 
   $$(".tab").forEach((button) => {
     button.addEventListener("click", () => {
+      rememberCurrentCaseDecision();
       state.activeTab = button.dataset.tab;
       state.showOlder = false;
       $$(".tab").forEach((entry) => {
@@ -274,9 +275,8 @@ function wireEvents() {
     }
   });
 
-  el.saveBtn.addEventListener("click", async (event) => {
+  el.saveBtn.closest("form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    busy(el.saveBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: el.fWorkflow.value,
@@ -286,13 +286,10 @@ function wireEvents() {
       }, "Entscheidung gespeichert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.saveBtn, false);
     }
   });
 
   el.clearBtn.addEventListener("click", async () => {
-    busy(el.clearBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: "cleared",
@@ -302,28 +299,13 @@ function wireEvents() {
       }, "Als erledigt markiert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.clearBtn, false);
     }
   });
 
-  el.commentSubmit.addEventListener("click", async (event) => {
+  el.commentInput.addEventListener("input", rememberApplicationCommentDraft);
+  el.commentSubmit.closest("form").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!state.selectedId || !el.commentInput.value.trim()) return;
-    busy(el.commentSubmit, true, "Speichern...");
-    try {
-      await requestJson(`/api/applications/${encodeURIComponent(state.selectedId)}/comments`, {
-        method: "POST",
-        body: { message: el.commentInput.value }
-      });
-      el.commentInput.value = "";
-      await loadComments(state.selectedId);
-      toast("Kommentar gespeichert.");
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      busy(el.commentSubmit, false);
-    }
+    submitApplicationComment();
   });
 
   el.nextOpen.addEventListener("click", nextOpen);
