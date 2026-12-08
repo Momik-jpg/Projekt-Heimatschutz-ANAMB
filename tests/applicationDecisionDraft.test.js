@@ -19,6 +19,7 @@ function createHarness() {
   const messages = [];
   const empty = () => "";
   const context = {
+    setUnsavedDraftSource() {},
     state: {
       selectedId: null,
       items: [{ id: "A", isRead: true, workflowStatus: "new" }, { id: "B", isRead: true, workflowStatus: "new" }]

@@ -143,3 +143,35 @@ test("widersprüchliche Auflagebereiche werden nicht aus dem Text geraten", () =
     text, referenceDate: new Date("2026-12-08T09:00:00.000Z")
   }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-05" });
 });
+
+test("ein späteres unplausibles Publikationsetikett überschreibt kein belegtes Datum", () => {
+  for (const text of [
+    "Publiziert am 22.12.2026. Auflage vom 07.12.2026 bis 05.01.2027.",
+    "Publiziert am 20.12.2026. Einsprachfrist 12.12.2026."
+  ]) {
+    const deadlineDate = text.includes("Auflage") ? "2027-01-05" : "2026-12-12";
+    assert.deepEqual(normalizeImportedDates({
+      publicationDate: "2026-12-05", deadlineDate, text,
+      referenceDate: new Date(text.includes("Auflage") ? "2026-12-18T12:00:00Z" : "2026-12-22T12:00:00Z")
+    }), { publicationDate: "2026-12-05", deadlineDate });
+  }
+});
+
+test("eine unplausible Textangabe bleibt leer, das deklarierte Datum kann die Fristprüfung weiterhin nutzen", () => {
+  const referenceDate = new Date("2026-12-22T12:00:00Z");
+  const deadlineDate = "2026-12-12";
+  assert.deepEqual(normalizeImportedDates({
+    publicationDate: "2026-12-20", deadlineDate, referenceDate
+  }), { publicationDate: "2026-12-20", deadlineDate });
+  assert.deepEqual(normalizeImportedDates({
+    text: "Publikationsdatum: 20.12.2026.", deadlineDate, referenceDate
+  }), { publicationDate: "", deadlineDate });
+});
+
+test("ein plausibles ausdrücklich publiziertes Datum behält Vorrang vor Importmetadaten", () => {
+  assert.deepEqual(normalizeImportedDates({
+    publicationDate: "2026-12-06", deadlineDate: "2027-01-05",
+    text: "Publikationsdatum: 05.12.2026. Auflage vom 07.12.2026 bis 05.01.2027.",
+    referenceDate: new Date("2026-12-10T12:00:00Z")
+  }), { publicationDate: "2026-12-05", deadlineDate: "2027-01-05" });
+});

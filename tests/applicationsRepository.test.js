@@ -100,3 +100,22 @@ test("Import speichert Publikation und beide Auflageenden getrennt", () => {
     db.close();
   }
 });
+
+test("Import behält das belegte Publikationsdatum trotz einer späteren Textangabe", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repo = createApplicationsRepository(db);
+    const item = {
+      ...makeItem({ ref: "FICTIONAL-CASE-DATE" }),
+      publicationDate: "2026-12-05", deadlineDate: "2026-12-12",
+      description: "Publiziert am 20.12.2026."
+    };
+    repo.importItems([item], "2026-12-22T12:00:00Z");
+    const [saved] = repo.list();
+    assert.equal(saved.publicationDate, "2026-12-05");
+    assert.equal(saved.deadlineDate, "2026-12-12");
+    assert.equal(repo.getById(saved.id).sourceEvidence[0].publicationDate, saved.publicationDate);
+  } finally {
+    db.close();
+  }
+});

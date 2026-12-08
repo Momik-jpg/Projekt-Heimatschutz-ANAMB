@@ -8,6 +8,7 @@ const commentsSource = readFileSync(new URL("../public/js/comments.js", import.m
 function createHarness() {
   const pending = [];
   const harness = {
+    setUnsavedDraftSource() {},
     el: {
       commentsList: { innerHTML: "" },
       commentCount: { textContent: "0" },

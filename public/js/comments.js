@@ -18,11 +18,16 @@ function renderComments() {
 const applicationCommentDrafts = new Map();
 const pendingCommentSubmissions = new Map();
 
+function syncCommentLeaveGuard() {
+  setUnsavedDraftSource("comments", applicationCommentDrafts.size > 0 || pendingCommentSubmissions.size > 0);
+}
+
 function rememberApplicationCommentDraft() {
   if (!state.selectedId) return;
   const message = el.commentInput.value;
   if (message) applicationCommentDrafts.set(state.selectedId, { message });
   else applicationCommentDrafts.delete(state.selectedId);
+  syncCommentLeaveGuard();
 }
 
 function renderApplicationCommentDraft() {
@@ -32,6 +37,7 @@ function renderApplicationCommentDraft() {
 }
 
 function updateCommentSubmitState() {
+  syncCommentLeaveGuard();
   const pending = pendingCommentSubmissions.has(state.selectedId);
   if (el.commentSubmit.disabled !== pending) busy(el.commentSubmit, pending, "Speichern...");
 }
@@ -62,6 +68,7 @@ async function submitApplicationComment() {
     if (!isCurrentSubmission()) return;
     if (applicationCommentDrafts.get(applicationId) === draft) {
       applicationCommentDrafts.delete(applicationId);
+      syncCommentLeaveGuard();
     }
     if (state.selectedId === applicationId) {
       renderApplicationCommentDraft();

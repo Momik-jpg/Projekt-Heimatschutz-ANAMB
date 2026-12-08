@@ -24,6 +24,7 @@ function showLoggedOut() {
 
 function showAuthenticated(user) {
   setSessionUser(user);
+  renderManualSyncControls();
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.sessionUserName.textContent = user?.displayName ?? "-";
@@ -140,9 +141,9 @@ function worklistSearchForms(text) {
 
 function worklistSearchQuery(search) {
   const parcels = [];
-  const parcelFilter = /(?:^|\s)parzelle(?:\s*:\s*|\s+)(\d+[a-z]?(?:\s*,\s*\d+[a-z]?)*)(?=\s|$)/gi;
+  const parcelFilter = /(?:^|\s)parzellen?(?:\s*:\s*|\s+)(\d+[a-z]?(?:(?:\s*[,;]\s*|\s+und\s+)\d+[a-z]?)*)(?=\s|$)/gi;
   const remaining = search.replace(parcelFilter, (_, list) => {
-    for (const parcel of list.split(",")) parcels.push(parcel.trim().toLowerCase());
+    for (const parcel of list.toLowerCase().match(/\d+[a-z]?/g) ?? []) parcels.push(parcel);
     return " ";
   });
   return { parcels, searchTerms: remaining.split(/\s+/).filter(Boolean).map(worklistSearchForms) };
@@ -250,9 +251,14 @@ function renderMunicipalityOptions() {
   state.items.forEach((item) => {
     municipalities.add(item.municipality);
   });
+  const unavailableSelection = selected && !municipalities.has(selected);
+  if (unavailableSelection) municipalities.add(selected);
   const options = [...municipalities].filter(Boolean).sort((a, b) => a.localeCompare(b, "de-CH"));
   el.fltMun.innerHTML = `<option value="">Alle Gemeinden</option>${options
-    .map((municipality) => `<option value="${escapeHtml(municipality)}">${escapeHtml(municipality)}</option>`)
+    .map((municipality) => {
+      const label = unavailableSelection && municipality === selected ? `${municipality} (keine Fälle geladen)` : municipality;
+      return `<option value="${escapeHtml(municipality)}">${escapeHtml(label)}</option>`;
+    })
     .join("")}`;
   el.fltMun.value = selected;
 }
