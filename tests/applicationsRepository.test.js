@@ -95,3 +95,25 @@ test("behält beim Speichern Publikationsdatum und Auflagefrist getrennt", () =>
     db.close();
   }
 });
+
+test("Import speichert Publikation und beide Auflageenden getrennt", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repo = createApplicationsRepository(db);
+    const items = [
+      { ...makeItem({ ref: "CASE-BUILDING" }), publicationDate: "2026-12-05",
+        description: "Öffentliche Auflage vom 07.12.2026 bis 05.01.2027" },
+      { ...makeItem({ ref: "CASE-RAILWAY", address: "Bahnhofplatz 1" }), publicationDate: "2026-12-05",
+        description: "Öffentliche Auflage vom 07.12.2026 bis 21.01.2027" }
+    ];
+    repo.importItems(items, "2026-12-05T12:00:00.000Z");
+
+    const results = repo.list().map((row) => [row.sourceReference, row.publicationDate, row.deadlineDate]);
+    assert.deepEqual(results.sort(), [
+      ["CASE-BUILDING", "2026-12-05", "2027-01-05"],
+      ["CASE-RAILWAY", "2026-12-05", "2027-01-21"]
+    ]);
+  } finally {
+    db.close();
+  }
+});

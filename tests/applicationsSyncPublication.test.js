@@ -77,3 +77,18 @@ test("explizite Publikation vor Auflage bleibt auch im Quelltext separat", () =>
   }
   assert.equal(extractPublicationDateFromText(`Publiziert am 31.02.2026. ${range}`), "2026-06-05");
 });
+
+test("explizite Publikation bleibt unabhängig vom Zeitraum der öffentlichen Auflage", () => {
+  for (const end of ["5. Januar 2027", "21. Januar 2027"]) {
+    const text = `Publiziert am 5. Dezember 2026. Öffentliche Auflage vom 7. Dezember 2026 bis ${end}.`;
+    assert.equal(extractPublicationDateFromText(text), "2026-12-05");
+    assert.equal(extractDeadlineDateFromText(text), end.startsWith("5") ? "2027-01-05" : "2027-01-21");
+    assert.equal(extractPagePublicationDefaults(text).publicationDate, "2026-12-05");
+  }
+});
+
+test("explizites Publikationsdatum im Seitenkopf funktioniert auch ohne Auflagebereich", () => {
+  assert.deepEqual(extractPagePublicationDefaults("Veröffentlicht am 2026-12-05"), {
+    publicationDate: "2026-12-05", deadlineDate: ""
+  });
+});
