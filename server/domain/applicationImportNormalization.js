@@ -43,7 +43,7 @@ function normalizeDatePart(value, fallbackYear = 0) {
 
 export function extractExplicitPublicationDate(value) {
   const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  const labels = "(?:publikationsdatum|veröffentlichungsdatum|publiziert|veröffentlicht|publikation)";
+  const labels = "(?:publikationsdatum|datum der publikation|veröffentlichungsdatum|publiziert|veröffentlicht|publikation)";
   const date = `(?:20\\d{2}-\\d{2}-\\d{2}|${numericDatePartPattern}|${textualDatePartPattern})`;
   const pattern = new RegExp(`\\b${labels}(?:\\s+(?:am|vom))?\\s*:?\\s*(${date})(?![\\d/-]|\\.\\d)`, "gi");
   for (const match of text.matchAll(pattern)) {
@@ -57,13 +57,7 @@ function explicitYear(value) {
   return Number(String(value ?? "").match(/20\d{2}/)?.[0] ?? 0);
 }
 
-export function extractPublicationDateRange(value) {
-  const text = String(value ?? "").replace(/\s+/g, " ").trim();
-  const dashMatch = text.match(new RegExp(`(${datePartPattern})\\s*[–—-]\\s*(${datePartPattern})`, "i"));
-  const wordMatch = text.match(
-    new RegExp(`\\bvom\\b\\s*(${datePartPattern})[\\s\\S]{0,40}?\\bbis\\b\\s*(${datePartPattern})`, "i")
-  );
-  const match = dashMatch || wordMatch;
+function parseRangeMatch(match) {
   if (!match?.[1] || !match?.[2]) return { publicationDate: "", deadlineDate: "" };
 
   const startYear = explicitYear(match[1]);
@@ -87,19 +81,46 @@ export function extractPublicationDateRange(value) {
     : { publicationDate: "", deadlineDate: "" };
 }
 
-function localDateOnly(value) {
+export function extractPublicationDateRange(value) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  const labelled = new RegExp(
+    `\\b(?:öffentliche\\s+auflage|auflage(?:frist|zeitraum)?)\\s*[:–—-]?\\s*(?:vom\\s+)?` +
+    `(${datePartPattern})\\s*(?:[–—-]|bis(?:\\s+und\\s+mit)?)\\s*(${datePartPattern})`,
+    "gi"
+  );
+  const matches = [...text.matchAll(labelled)].map(parseRangeMatch);
+  if (matches.length) {
+    const first = matches[0];
+    const consistent = first.publicationDate && matches.every((range) =>
+      range.publicationDate === first.publicationDate && range.deadlineDate === first.deadlineDate
+    );
+    return consistent ? first : { publicationDate: "", deadlineDate: "" };
+  }
+
+  const dashMatch = text.match(new RegExp(`(${datePartPattern})\\s*[–—-]\\s*(${datePartPattern})`, "i"));
+  const wordMatch = text.match(
+    new RegExp(`\\bvom\\b\\s*(${datePartPattern})[\\s\\S]{0,40}?\\bbis\\b(?:\\s+und\\s+mit)?\\s*(${datePartPattern})`, "i")
+  );
+  return parseRangeMatch(dashMatch || wordMatch);
+}
+
+const swissCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Zurich",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+});
+
+function swissDateOnly(value) {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0")
-  ].join("-");
+  const parts = Object.fromEntries(swissCalendar.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 export function normalizeImportedDates({ publicationDate, deadlineDate, text, referenceDate = new Date() } = {}) {
   const range = extractPublicationDateRange(text);
-  const today = localDateOnly(referenceDate);
+  const today = swissDateOnly(referenceDate);
   const reportedPublication = normalizeDatePart(publicationDate);
   const labeledPublication = extractExplicitPublicationDate(text);
   const normalizedDeadline = range.deadlineDate || normalizeDatePart(deadlineDate);
