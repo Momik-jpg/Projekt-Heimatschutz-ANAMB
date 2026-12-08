@@ -1,17 +1,29 @@
 function showLoggedOut() {
-  state.currentUser = null;
+  setSessionUser(null);
   state.items = [];
   state.selectedId = null;
+  state.dashboard = null;
+  state.syncStatus = null;
+  state.municipalitySources = [];
+  state.sourceCatalog = [];
+  state.sourceReport = null;
+  state.sourceSummary = null;
+  state.registrationKeys = [];
+  state.adminUsers = [];
+  if (el.keysBody) el.keysBody.textContent = "";
+  resetApplicationComments();
+  resetApplicationDecisionDrafts();
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.loginTotpField?.classList.add("hidden");
   el.appShell?.classList.add("hidden");
   el.authShell?.classList.remove("hidden");
   showAuthPanel("login");
+  updateMap(null);
 }
 
 function showAuthenticated(user) {
-  state.currentUser = user;
+  setSessionUser(user);
   if (el.loginPassword) el.loginPassword.value = "";
   if (el.loginTotp) el.loginTotp.value = "";
   el.sessionUserName.textContent = user?.displayName ?? "-";
@@ -116,17 +128,46 @@ function matchesTab(item) {
   return true;
 }
 
-function matchesFilters(item) {
+const municipalityCollator = new Intl.Collator("de-CH", { sensitivity: "base" });
+
+function worklistSearchForms(text) {
+  const decomposed = text.toLowerCase().normalize("NFD").replaceAll("ß", "ss");
+  return {
+    plain: decomposed.replace(/\p{M}/gu, ""),
+    expanded: decomposed.replace(/([aou])\u0308/g, "$1e").replace(/\p{M}/gu, "")
+  };
+}
+
+function worklistSearchQuery(search) {
+  const parcels = [];
+  const parcelFilter = /(?:^|\s)parzellen?(?:\s*:\s*|\s+)(\d+[a-z]?(?:(?:\s*,\s*|\s+und\s+)\d+[a-z]?)*)(?=\s|$)/gi;
+  const remaining = search.replace(parcelFilter, (_, list) => {
+    for (const parcel of list.split(/,|\s+und\s+/i)) parcels.push(parcel.trim().toLowerCase());
+    return " ";
+  });
+  return { parcels, searchTerms: remaining.split(/\s+/).filter(Boolean).map(worklistSearchForms) };
+}
+
+function matchesFilters(item, { parcels, searchTerms }) {
   if (state.selectedRegions.size > 0 && !state.selectedRegions.has(item.region)) return false;
   if (state.filters.municipality && item.municipality !== state.filters.municipality) return false;
   if (state.filters.protection && item.protectionStatus !== state.filters.protection) return false;
   if (state.filters.workflow && item.workflowStatus !== state.filters.workflow) return false;
-  const q = state.filters.search.toLowerCase();
-  if (!q) return true;
-  const hay = [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source]
-    .join(" ")
-    .toLowerCase();
-  return hay.includes(q);
+  if (parcels.length) {
+    // Parcel filters use the recorded field, not a number in free text or an address.
+    const recorded = String(item.parcel ?? "").toLowerCase().match(/\d+[a-z]?/g) ?? [];
+    if (!parcels.every((parcel) => recorded.includes(parcel))) return false;
+  }
+  if (!searchTerms.length) return true;
+  const searchable = worklistSearchForms(
+    [item.id, item.municipality, readableAddress(item), item.projectType, item.description, item.source].join(" ")
+  );
+  const numbers = searchable.plain.match(/\d+[a-z]?/g) ?? [];
+  return searchTerms.every((term) => {
+    if (/^\d+$/.test(term.plain)) return numbers.some((token) => token.replace(/[a-z]$/, "") === term.plain);
+    if (/^\d+[a-z]$/.test(term.plain)) return numbers.includes(term.plain);
+    return searchable.plain.includes(term.plain) || searchable.expanded.includes(term.expanded);
+  });
 }
 
 function sortableValue(item, key) {
@@ -135,24 +176,38 @@ function sortableValue(item, key) {
 }
 
 function visibleItems(referenceDate = new Date()) {
+  const query = worklistSearchQuery(state.filters.search);
   return activeItems(referenceDate)
-    .filter((item) => matchesTab(item) && matchesFilters(item))
+    .filter((item) => matchesTab(item) && matchesFilters(item, query))
     .slice()
     .sort((a, b) => {
       const av = sortableValue(a, state.sortKey);
       const bv = sortableValue(b, state.sortKey);
-      if (av < bv) return -1 * state.sortDir;
-      if (av > bv) return 1 * state.sortDir;
+      const order = state.sortKey === "municipality"
+        ? municipalityCollator.compare(av, bv)
+        : av < bv ? -1 : av > bv ? 1 : 0;
+      if (order) return order * state.sortDir;
       return String(a.id).localeCompare(String(b.id));
     });
 }
 
 function publicationAgeDays(item, referenceDate = new Date()) {
-  if (!item.publicationDate) return 0;
-  const published = new Date(`${item.publicationDate}T00:00:00`);
-  if (Number.isNaN(published.getTime())) return 0;
-  const today = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
-  return Math.floor((today.getTime() - published.getTime()) / 86400000);
+  const days = daysUntil(item.publicationDate, referenceDate);
+  return Number.isFinite(days) ? 0 - days : 0;
+}
+
+const zurichRetentionDate = new Intl.DateTimeFormat("de-CH", {
+  timeZone: "Europe/Zurich", year: "numeric", month: "2-digit", day: "2-digit"
+});
+
+function hasOpenRecordedDeadline(item, referenceDate) {
+  if (item.workflowStatus === "cleared" || item.deadlineProvenance !== "explicit") return false;
+  const deadline = item.deadlineDate;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline ?? "") || Number.isNaN(referenceDate.getTime())) return false;
+  const date = new Date(`${deadline}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== deadline) return false;
+  const parts = Object.fromEntries(zurichRetentionDate.formatToParts(referenceDate).map(({ type, value }) => [type, value]));
+  return deadline >= `${parts.year}-${parts.month}-${parts.day}`;
 }
 
 function isActiveApplication(item, referenceDate = new Date()) {
@@ -167,7 +222,7 @@ function isActiveApplication(item, referenceDate = new Date()) {
   if (inactiveReconciliationStatuses.has(String(item.reconciliationStatus ?? ""))) return false;
   if (item.workflowStatus === "archived" || item.archivedAt) return false;
   if (!objectionDeadline(item)) return false;
-  return publicationAgeDays(item, referenceDate) <= 31;
+  return publicationAgeDays(item, referenceDate) <= 31 || hasOpenRecordedDeadline(item, referenceDate);
 }
 
 function activeItems(referenceDate = new Date()) {
@@ -213,7 +268,8 @@ function renderTable() {
   const rows = visibleItems();
   el.nextOpen.disabled = !nextOpenApplication(rows);
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
-  el.resultCount.textContent = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
+  const resultLabel = `${rows.length} Baugesuch${rows.length === 1 ? "" : "e"}`;
+  if (el.resultCount.textContent !== resultLabel) el.resultCount.textContent = resultLabel;
 
   if (!rows.length) {
     el.tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
@@ -224,8 +280,11 @@ function renderTable() {
     return;
   }
 
-  const recentRows = rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = rows.filter((item) => publicationAgeDays(item) > 14);
+  // A matching older case is a search result, not an item to hide under “More”.
+  // Keep the user's expansion choice intact for when they clear the search.
+  const searching = Boolean(state.filters.search.trim());
+  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item) <= 14);
+  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item) > 14);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";
@@ -555,17 +614,24 @@ function ensureMap() {
   return mapState.instance;
 }
 
-function enableExternalMapTiles() {
-  const map = ensureMap();
-  if (!map || !window.L) return;
-  mapState.externalTilesAllowed = true;
-  if (!mapState.tileLayer) {
-    mapState.tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
+function disableExternalMapTiles() {
+  mapState.tileLayer?.remove();
+  mapState.tileLayer = null;
+  if (el.loadExternalMap) el.loadExternalMap.setAttribute("aria-pressed", "false");
+}
+
+function toggleExternalMapTiles() {
+  const map = mapState.instance;
+  if (!map || !window.L || !mapState.locationKey) return;
+  if (mapState.tileLayer) {
+    disableExternalMapTiles();
+    return;
   }
-  el.mapPrivacy?.classList.add("hidden");
+  mapState.tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap"
+  }).addTo(map);
+  if (el.loadExternalMap) el.loadExternalMap.setAttribute("aria-pressed", "true");
 }
 
 function createLocationMarkerIcon() {

@@ -390,7 +390,8 @@ export function createApp(options = {}) {
   app.set("trust proxy", resolveTrustProxySetting(options.trustProxy ?? process.env.TRUST_PROXY));
   app.use(rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 1200,
+    // Browser tests share one loopback address across all Playwright contexts.
+    limit: process.env.NODE_ENV === "test" && healthInstanceId ? 12_000 : 1200,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (_request, response) => {

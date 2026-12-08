@@ -19,7 +19,6 @@
   <link rel="stylesheet" href="css/polish.css">
 </head>
 <body>
-  <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
   <noscript>
     <div class="noscript-banner" role="alert">
       Diese Anwendung benötigt JavaScript. Bitte aktivieren Sie JavaScript im Browser, um den Arbeitsplatz zu nutzen.
@@ -138,6 +137,7 @@
   </section>
 
   <div id="appShell" class="app hidden">
+    <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
     <!-- ============ Kopf ============ -->
     <header class="masthead">
       <div class="mast-util">
@@ -202,12 +202,12 @@
             <button id="syncBtn" class="icon-btn sm" type="button" title="Liste aktualisieren">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
-            <span id="resultCount" class="count-tag">0 Baugesuche</span>
+            <span id="resultCount" class="count-tag" role="status">0 Baugesuche</span>
           </div>
         </div>
         <nav class="tabs" aria-label="Schnellauswahl">
-          <button class="tab active" data-tab="all" type="button">Arbeitsliste <span class="tab-count" data-count="all">0</span></button>
-          <button class="tab" data-tab="important" type="button">Schutztreffer <span class="tab-count" data-count="important">0</span></button>
+          <button class="tab active" data-tab="all" type="button" aria-pressed="true">Arbeitsliste <span class="tab-count" data-count="all">0</span></button>
+          <button class="tab" data-tab="important" type="button" aria-pressed="false">Schutztreffer <span class="tab-count" data-count="important">0</span></button>
         </nav>
         <fieldset class="region-filters">
           <legend class="region-label">Region</legend>
@@ -218,7 +218,8 @@
           <span class="region-hint">Keine Auswahl zeigt alle Regionen.</span>
         </fieldset>
         <form class="filter-bar" onsubmit="return false">
-          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse"></label>
+          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse, Parzelle 1234" aria-describedby="worklistSearchHelp"></label>
+          <span id="worklistSearchHelp" class="sr-only">Für die Suche nach einer erfassten Parzellennummer gib zum Beispiel Parzelle 1234 ein. Parzellen 1234 und 5678 zeigt Gesuche, in denen beide Nummern erfasst sind. Parzelle:1234, 5678 funktioniert ebenfalls.</span>
           <label class="fb-municipality"><span>Ort</span><select id="fltMun"><option value="">Alle Gemeinden</option></select></label>
           <label><span>AGIS-Treffer</span>
             <select id="fltProt">
@@ -306,10 +307,10 @@
             </div>
             <div id="mapPrivacy" class="map-privacy hidden">
               <div>
-                <strong>Lokale Standortdarstellung</strong>
-                <p>Die Markierung und amtlichen AGIS-Hinweise werden ohne Kartenkacheln angezeigt. Erst beim Laden der externen Karte erhält OpenStreetMap den ungefähren Kartenausschnitt.</p>
+                <strong>Kartenhintergrund</strong>
+                <p>Standort und AGIS-Hinweise sind ohne Hintergrundkarte sichtbar. Wenn Sie die externe Karte für diesen Fall einschalten, erhält OpenStreetMap den ungefähren Kartenausschnitt.</p>
               </div>
-              <button id="loadExternalMap" class="btn ghost" type="button">Externe Karte laden</button>
+              <button id="loadExternalMap" class="btn ghost" type="button" aria-pressed="false">Externe Karte</button>
             </div>
             <section id="detailMap" class="detail-map" aria-label="Standort auf Karte"></section>
             <p id="mapFallback" class="map-fallback hidden">Für dieses Gesuch ist noch kein genauer Standort vorhanden.</p>
@@ -359,6 +360,7 @@
             <div class="btn-row">
               <button id="saveBtn" class="btn" type="submit">Entscheidung erfassen</button>
               <button id="clearBtn" class="btn ghost" type="button">Als erledigt markieren</button>
+              <span id="decisionPending" class="src-meta" role="status"></span>
             </div>
           </form>
 
@@ -366,8 +368,8 @@
             <summary>Team-Austausch (<span id="commentCount">0</span>)</summary>
             <div class="team-body">
               <div id="commentsList"></div>
-              <form class="comment-form" onsubmit="return false">
-                <textarea id="commentInput" placeholder="Zum Beispiel: Ich habe die Karte geprüft, bitte noch die Unterlagen vergleichen."></textarea>
+              <form class="comment-form">
+                <textarea id="commentInput" aria-label="Kommentar zum ausgewählten Baugesuch" placeholder="Zum Beispiel: Ich habe die Karte geprüft, bitte noch die Unterlagen vergleichen."></textarea>
                 <div class="btn-row"><button id="commentSubmit" class="btn" type="submit">Kommentar speichern</button></div>
               </form>
             </div>
@@ -476,13 +478,23 @@
     </main>
   </div>
 
+  <!-- Keep the startup notice after both shells so CSS can hide it when either shell opens. -->
+  <section id="startupNotice" class="startup-notice" aria-labelledby="startupTitle">
+    <h1 id="startupTitle">Arbeitsplatz wird geladen</h1>
+    <p id="startupStatus" role="status">Die Sitzung wird geprüft.</p>
+    <p>Wenn der Arbeitsplatz nicht erscheint, können Sie die <a href="./">Seite neu laden</a>.</p>
+  </section>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="vendor/proj4/proj4.js"></script>
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="js/core.js"></script>
   <script src="js/views.js"></script>
+  <script src="js/comments.js"></script>
+  <script src="js/decisions.js"></script>
   <script src="js/detail.js"></script>
+  <script src="js/refresh.js"></script>
   <script src="js/boot.js"></script>
 
 </body>

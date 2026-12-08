@@ -167,10 +167,13 @@ function wireEvents() {
 
   $$(".tab").forEach((button) => {
     button.addEventListener("click", () => {
+      rememberCurrentCaseDecision();
       state.activeTab = button.dataset.tab;
       state.showOlder = false;
       $$(".tab").forEach((entry) => {
-        entry.classList.toggle("active", entry === button);
+        const active = entry === button;
+        entry.classList.toggle("active", active);
+        entry.setAttribute("aria-pressed", String(active));
       });
       if (state.selectedId && !visibleItems().some((item) => item.id === state.selectedId)) {
         state.selectedId = null;
@@ -195,7 +198,6 @@ function wireEvents() {
 
   el.fltSearch.addEventListener("input", (event) => {
     state.filters.search = event.target.value;
-    state.showOlder = false;
     renderTable();
   });
   el.fltMun.addEventListener("change", (event) => { state.filters.municipality = event.target.value; state.showOlder = false; renderTable(); });
@@ -218,6 +220,8 @@ function wireEvents() {
   el.tbody.addEventListener("click", (event) => {
     if (event.target.closest("[data-reset-empty]")) {
       el.resetFilters.click();
+      // Rendering removes this button. Put the user back at the search field.
+      el.fltSearch.focus();
       return;
     }
     if (event.target.closest("[data-show-older]")) {
@@ -271,9 +275,8 @@ function wireEvents() {
     }
   });
 
-  el.saveBtn.addEventListener("click", async (event) => {
+  el.saveBtn.closest("form").addEventListener("submit", async (event) => {
     event.preventDefault();
-    busy(el.saveBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: el.fWorkflow.value,
@@ -283,13 +286,10 @@ function wireEvents() {
       }, "Entscheidung gespeichert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.saveBtn, false);
     }
   });
 
   el.clearBtn.addEventListener("click", async () => {
-    busy(el.clearBtn, true, "Speichern...");
     try {
       await patchSelectedApplication({
         workflowStatus: "cleared",
@@ -299,32 +299,17 @@ function wireEvents() {
       }, "Als erledigt markiert.");
     } catch (error) {
       toast(error.message);
-    } finally {
-      busy(el.clearBtn, false);
     }
   });
 
-  el.commentSubmit.addEventListener("click", async (event) => {
+  el.commentInput.addEventListener("input", rememberApplicationCommentDraft);
+  el.commentSubmit.closest("form").addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!state.selectedId || !el.commentInput.value.trim()) return;
-    busy(el.commentSubmit, true, "Speichern...");
-    try {
-      await requestJson(`/api/applications/${encodeURIComponent(state.selectedId)}/comments`, {
-        method: "POST",
-        body: { message: el.commentInput.value }
-      });
-      el.commentInput.value = "";
-      await loadComments(state.selectedId);
-      toast("Kommentar gespeichert.");
-    } catch (error) {
-      toast(error.message);
-    } finally {
-      busy(el.commentSubmit, false);
-    }
+    submitApplicationComment();
   });
 
   el.nextOpen.addEventListener("click", nextOpen);
-  el.loadExternalMap?.addEventListener("click", enableExternalMapTiles);
+  el.loadExternalMap?.addEventListener("click", toggleExternalMapTiles);
 
   el.themeToggle.addEventListener("click", () => {
     applyThemePreference(!document.body.classList.contains("dark"));
@@ -519,19 +504,36 @@ async function maybeRevealMasterSetup() {
   }
 }
 
+const STARTUP_READ_TIMEOUT_MS = 12_000;
+
 async function restoreSession() {
-  await loadAuthConfig();
-  const remembered = localStorage.getItem(rememberedUsernameStorageKey);
-  if (remembered) el.loginUsername.value = remembered;
+  // Bound only the read-only startup checks. Never submit a login or
+  // infer an authenticated session when the server has not answered.
+  const startup = new AbortController();
+  const deadline = setTimeout(() => startup.abort(), STARTUP_READ_TIMEOUT_MS);
+  const { signal } = startup;
   try {
-    const payload = await requestJson("/api/auth/session", { skipSessionReset: true });
+    await loadAuthConfig(signal);
+    if (signal.aborted) throw signal.reason;
+
+    const remembered = localStorage.getItem(rememberedUsernameStorageKey);
+    if (remembered) el.loginUsername.value = remembered;
+    const payload = await requestJson("/api/auth/session", { skipSessionReset: true, signal });
+    clearTimeout(deadline);
     if (payload.authenticated && payload.user) {
       showAuthenticated(payload.user);
       await refreshAll();
       return;
     }
   } catch {
+    if (signal.aborted) {
+      el.startupTitle.textContent = "Arbeitsplatz nicht geladen";
+      el.startupStatus.textContent = "Zeitlimit für die Sitzungsprüfung erreicht.";
+      return;
+    }
     // Danach Login anzeigen.
+  } finally {
+    clearTimeout(deadline);
   }
   showLoggedOut();
   await maybeRevealMasterSetup();

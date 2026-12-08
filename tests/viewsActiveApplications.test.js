@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
+const coreSource = readFileSync(new URL("../public/js/core.js", import.meta.url), "utf8");
+const calendarContext = vm.createContext({});
+vm.runInContext(coreSource, calendarContext);
+
 const viewsSource = readFileSync(new URL("../public/js/views.js", import.meta.url), "utf8");
 
 function createContext(items) {
@@ -21,6 +25,7 @@ function createContext(items) {
     },
     el: { navWorkCount: { textContent: "" } },
     $: (selector) => countNodes[selector.match(/data-count="([^"]+)"/)?.[1]] ?? null,
+    daysUntil: calendarContext.daysUntil,
     objectionDeadline: (item) => (item.publicationDate ? "2026-06-24" : "")
   };
   vm.runInNewContext(viewsSource, context);
@@ -75,4 +80,24 @@ test("Arbeitslisten-Zähler berücksichtigen nur aktive Fälle", () => {
   assert.equal(countNodes.all.textContent, "1");
   assert.equal(countNodes.important.textContent, "1");
   assert.equal(context.el.navWorkCount.textContent, "1");
+});
+
+test("belegte spätere Frist hält alten aktiven Fall bis zum Zürcher Tagesende in der Arbeitsliste", () => {
+  const example = {
+    publicationDate: "2026-12-05", deadlineDate: "2027-01-21", deadlineProvenance: "explicit", workflowStatus: "new"
+  };
+  const { context } = createContext([
+    { id: "OFFEN", ...example },
+    { id: "SCHAETZUNG", ...example, deadlineProvenance: "derived-rule" },
+    { id: "ERLEDIGT", ...example, workflowStatus: "cleared" },
+    { id: "ARCHIVIERT", ...example, workflowStatus: "archived" },
+    { id: "KONFLIKT", ...example, reconciliationStatus: "conflict-review" },
+    { id: "UNGUELTIG", ...example, deadlineDate: "2027-02-30" }
+  ]);
+  function visibleAt(date) {
+    return [...vm.runInContext(`visibleItems(new Date(${JSON.stringify(date)})).map((item) => item.id)`, context)];
+  }
+  assert.deepEqual(visibleAt("2027-01-06T11:00:00.000Z"), ["OFFEN"]);
+  assert.deepEqual(visibleAt("2027-01-21T22:59:00.000Z"), ["OFFEN"]);
+  assert.deepEqual(visibleAt("2027-01-21T23:00:00.000Z"), []);
 });

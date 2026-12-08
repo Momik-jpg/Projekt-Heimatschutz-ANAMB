@@ -369,3 +369,39 @@ test("Bestandsmigration markiert mehrdeutige Gemeinde-Zuordnung statt zufällig 
     db.close();
   }
 });
+
+test("Bestandsabgleich lässt widersprüchliche Fälle auf derselben Parzelle samt Notizen getrennt", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    insertApplication(db, {
+      id: "BG-AMT-ARA",
+      source: "Amtsblatt Aargau",
+      sourceReference: "AMT-ARA",
+      publicationDate: "2026-12-05",
+      parcel: "7243",
+      address: "Laufäcker",
+      projectType: "Faul- und Speicheranlagen",
+      note: "Notiz ARA"
+    });
+    insertApplication(db, {
+      id: "BG-GEM-LANDSTRASSE",
+      source: "Gemeinde-Webseite",
+      sourceReference: "GEM-LANDSTRASSE",
+      publicationDate: "2026-12-05",
+      parcel: "7243",
+      address: "Landstrasse 4",
+      projectType: "Werkleitungen und Schaltanlagenraum",
+      note: "Notiz Landstrasse"
+    });
+    backfillApplicationSourceEvidence(db);
+
+    const repo = createApplicationsRepository(db);
+    assert.equal(repo.list().length, 2);
+    assert.equal(repo.getById("BG-AMT-ARA").note, "Notiz ARA");
+    const review = repo.getById("BG-GEM-LANDSTRASSE");
+    assert.equal(review.note, "Notiz Landstrasse");
+    assert.equal(review.reconciliationStatus, "ambiguous-review");
+  } finally {
+    db.close();
+  }
+});

@@ -121,14 +121,27 @@ export function matchRule(left, right) {
 }
 
 // Sucht unter Kandidaten den eindeutigen Abgleichtreffer. Mehrere mögliche
-// Treffer => keine automatische Zusammenführung (ambiguous).
+// Treffer oder nur widersprüchliche Parzellentreffer gehen zur Prüfung.
 export function findReconciliationMatch(incoming, candidates) {
   const matches = [];
+  const disputedParcelMatches = [];
   for (const candidate of candidates ?? []) {
     const rule = matchRule(incoming, candidate);
-    if (rule) matches.push({ candidate, rule });
+    if (!rule) continue;
+    if (rule === "publication+parcel") {
+      const conflicts = detectConflicts(incoming, candidate);
+      if (conflicts.includes("address") && conflicts.includes("projectType")) {
+        disputedParcelMatches.push({ candidate, rule });
+        continue;
+      }
+    }
+    matches.push({ candidate, rule });
   }
-  if (matches.length === 0) return { status: "none" };
+  if (matches.length === 0) {
+    return disputedParcelMatches.length > 0
+      ? { status: "ambiguous", matches: disputedParcelMatches }
+      : { status: "none" };
+  }
   if (matches.length > 1) return { status: "ambiguous", matches };
   return { status: "matched", candidate: matches[0].candidate, rule: matches[0].rule };
 }

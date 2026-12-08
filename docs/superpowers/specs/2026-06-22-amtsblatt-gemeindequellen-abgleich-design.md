@@ -99,7 +99,7 @@ Der kanonische Fall erhält einen abgeleiteten Status:
 Der Abgleich arbeitet in dieser Reihenfolge:
 
 1. Exakte bekannte Quellreferenz.
-2. Gleiche Gemeinde und gleiches belegtes Publikationsdatum sowie exakt normalisierte Parzelle.
+2. Gleiche Gemeinde und gleiches belegtes Publikationsdatum sowie exakt normalisierte Parzelle. Wenn belegte Adresse und Projektbezeichnung beide abweichen, ist die Parzellengleichheit kein automatischer Treffer; ohne anderen eindeutigen Treffer bleibt der neue Nachweis ein separater Prüffall.
 3. Gleiche Gemeinde und gleiches belegtes Publikationsdatum sowie exakt normalisierte vollständige Adresse.
 4. Wenn eine Quelle kein Publikationsdatum enthält: gleiche Gemeinde, exakt normalisierte Parzelle und übereinstimmende normalisierte Projektbezeichnung.
 5. Alternativ: gleiche Gemeinde, exakt normalisierte vollständige Adresse und übereinstimmende normalisierte Projektbezeichnung.
