@@ -78,7 +78,7 @@ const mapState = {
   marker: null,
   overlayGroup: null,
   tileLayer: null,
-  externalTilesAllowed: false,
+  locationKey: null,
   projectionReady: false,
   requestToken: 0
 };

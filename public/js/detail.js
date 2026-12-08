@@ -121,6 +121,8 @@ async function requestOfficialMapFeatures(coordinates) {
 }
 
 function showMapFallback(message, status) {
+  mapState.locationKey = null;
+  disableExternalMapTiles();
   el.mapStatus.textContent = status;
   el.mapPrivacy?.classList.add("hidden");
   el.detailMap?.classList.add("hidden");
@@ -178,16 +180,20 @@ async function updateMap(item) {
     return;
   }
 
+  const locationKey = JSON.stringify([item.id, parsedCoordinates.east, parsedCoordinates.north]);
+  if (mapState.locationKey !== locationKey) {
+    // Remove the third-party layer before the map moves to a new location.
+    disableExternalMapTiles();
+    mapState.locationKey = locationKey;
+  }
   const latLng = [position.latitude, position.longitude];
   el.mapStatus.textContent = `Lokale Darstellung · ${formatSwissCoordinates(parsedCoordinates)}`;
-  el.mapPrivacy?.classList.toggle("hidden", mapState.externalTilesAllowed);
+  el.mapPrivacy?.classList.remove("hidden");
   el.mapFallback?.classList.add("hidden");
   el.detailMap?.classList.remove("hidden");
   mapState.marker.setIcon(createLocationMarkerIcon());
   mapState.marker.setLatLng(latLng).bindPopup(`<strong>${escapeHtml(item.municipality)}</strong><br>${escapeHtml(item.address)}`);
   map.setView(latLng, 17, { animate: false });
-  // Externe Kartenkacheln direkt beim Öffnen laden (kein manueller Klick nötig).
-  enableExternalMapTiles();
   clearMapOverlays();
   el.mapLegend?.classList.add("hidden");
   if (el.mapLegend) el.mapLegend.innerHTML = "";
@@ -375,6 +381,7 @@ function renderDetail() {
     el.detailHelper.textContent = "Entscheidung, Karte und interne Bearbeitung.";
     el.aiMeta?.classList.add("hidden");
     el.sourceEvidenceCard?.classList.add("hidden");
+    updateMap(null);
     return;
   }
 

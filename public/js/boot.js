@@ -324,7 +324,7 @@ function wireEvents() {
   });
 
   el.nextOpen.addEventListener("click", nextOpen);
-  el.loadExternalMap?.addEventListener("click", enableExternalMapTiles);
+  el.loadExternalMap?.addEventListener("click", toggleExternalMapTiles);
 
   el.themeToggle.addEventListener("click", () => {
     applyThemePreference(!document.body.classList.contains("dark"));

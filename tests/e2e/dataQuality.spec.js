@@ -41,16 +41,68 @@ test("Fallzeilen haben eine tastaturbedienbare primäre Aktion", async ({ page }
   await expect(page.locator("#detailBody")).toBeVisible();
 });
 
-test("Kartenbibliotheken sind lokal und OSM-Kacheln laden automatisch beim Öffnen", async ({ page }) => {
+test("Kartenkacheln werden erst auf Wunsch und nur für den angezeigten Fall geladen", async ({ page }) => {
+  // Sämtliche externen Requests stoppen; die Koordinaten und Daten hier sind synthetisch.
   const requestedUrls = [];
-  page.on("request", (request) => requestedUrls.push(request.url()));
+  await page.route(/^https:\/\//, (route) => {
+    requestedUrls.push(route.request().url());
+    return route.abort();
+  });
+  await page.clock.setFixedTime(new Date("2026-06-10T12:00:00Z"));
+  const base = {
+    municipality: "Aarau",
+    description: "Synthetisches Baugesuch",
+    publicationDate: "2026-06-01",
+    workflowStatus: "new",
+    isRead: true
+  };
+  const cases = [
+    { ...base, id: "MAP-FIRST", coordinates: "2600000, 1200000" },
+    { ...base, id: "MAP-SECOND", coordinates: "2660000, 1260000" }
+  ];
+
+  await page.route("**/api/applications", (route) => route.fulfill({ json: { items: cases } }));
+  for (const item of cases) {
+    await page.route(`**/api/applications/${item.id}`, (route) => route.fulfill({ json: item }));
+    await page.route(`**/api/applications/${item.id}/comments`, (route) => route.fulfill({ json: { items: [] } }));
+  }
+  await page.route("**/api/agis/features?**", (route) => route.fulfill({ json: { areaFeatures: [], pointFeatures: [] } }));
   await loginAndRevealApplications(page);
 
-  await page.locator("#tbody [data-open-application]").first().click();
+  const marker = page.locator("#detailMap .custom-map-marker");
+  const tiles = () => requestedUrls.filter((url) => new URL(url).hostname.endsWith(".tile.openstreetmap.org"));
+  const privacy = page.locator("#mapPrivacy");
+  const tileImages = page.locator("#detailMap .leaflet-tile");
+  const selectCase = (id) => page.locator(`[data-open-application="${id}"]`).click();
 
-  // Kartenbibliotheken (Leaflet/proj4) werden lokal ausgeliefert, nicht von einem CDN.
+  await selectCase("MAP-FIRST");
+  await expect(marker).toBeVisible();
+  await expect(page.locator("#mapStatus")).toContainText("kein AGIS-Treffer");
+  await expect(privacy).toBeVisible();
+  await expect(tileImages).toHaveCount(0);
+  expect(tiles()).toEqual([]);
   expect(requestedUrls.some((url) => /unpkg\.com|cdnjs\.cloudflare\.com/.test(url))).toBe(false);
 
-  // OSM-Kacheln laden automatisch beim Öffnen eines Falls (kein manueller Klick nötig).
-  await expect.poll(() => requestedUrls.some((url) => /tile\.openstreetmap\.org/.test(url))).toBe(true);
+  const toggle = privacy.getByRole("button", { name: "Externe Karte", exact: true });
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.focus();
+  await page.keyboard.press("Space");
+  await expect.poll(() => tiles().length).toBeGreaterThan(0);
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toBeFocused();
+  const initiallyRequested = tiles().length;
+
+  await selectCase("MAP-SECOND");
+  await expect(marker).toBeVisible();
+  await expect(page.locator("#mapStatus")).toContainText("kein AGIS-Treffer");
+  await expect(privacy).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(tileImages).toHaveCount(0);
+  expect(tiles()).toHaveLength(initiallyRequested);
+
+  await toggle.click();
+  await expect.poll(() => tiles().length).toBeGreaterThan(initiallyRequested);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(tileImages).toHaveCount(0);
 });

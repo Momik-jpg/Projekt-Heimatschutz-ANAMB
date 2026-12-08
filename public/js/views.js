@@ -8,6 +8,7 @@ function showLoggedOut() {
   el.appShell?.classList.add("hidden");
   el.authShell?.classList.remove("hidden");
   showAuthPanel("login");
+  updateMap(null);
 }
 
 function showAuthenticated(user) {
@@ -552,17 +553,24 @@ function ensureMap() {
   return mapState.instance;
 }
 
-function enableExternalMapTiles() {
-  const map = ensureMap();
-  if (!map || !window.L) return;
-  mapState.externalTilesAllowed = true;
-  if (!mapState.tileLayer) {
-    mapState.tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
+function disableExternalMapTiles() {
+  mapState.tileLayer?.remove();
+  mapState.tileLayer = null;
+  if (el.loadExternalMap) el.loadExternalMap.setAttribute("aria-pressed", "false");
+}
+
+function toggleExternalMapTiles() {
+  const map = mapState.instance;
+  if (!map || !window.L || !mapState.locationKey) return;
+  if (mapState.tileLayer) {
+    disableExternalMapTiles();
+    return;
   }
-  el.mapPrivacy?.classList.add("hidden");
+  mapState.tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap"
+  }).addTo(map);
+  if (el.loadExternalMap) el.loadExternalMap.setAttribute("aria-pressed", "true");
 }
 
 function createLocationMarkerIcon() {
