@@ -148,11 +148,8 @@ function visibleItems(referenceDate = new Date()) {
 }
 
 function publicationAgeDays(item, referenceDate = new Date()) {
-  if (!item.publicationDate) return 0;
-  const published = new Date(`${item.publicationDate}T00:00:00`);
-  if (Number.isNaN(published.getTime())) return 0;
-  const today = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
-  return Math.floor((today.getTime() - published.getTime()) / 86400000);
+  const days = daysUntil(item.publicationDate, referenceDate);
+  return Number.isFinite(days) ? 0 - days : 0;
 }
 
 function isActiveApplication(item, referenceDate = new Date()) {

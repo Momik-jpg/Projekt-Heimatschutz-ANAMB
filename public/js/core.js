@@ -236,11 +236,31 @@ function truncate(value, max = 96) {
   return text.length > max ? `${text.slice(0, Math.max(0, max - 1)).trimEnd()}...` : text;
 }
 
-function formatDate(value) {
-  if (!value) return "-";
+const swissCivilDateFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Zurich",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+});
+
+function swissCivilDate(value) {
+  if (value === undefined || value === null || value === "") return "";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-  return new Intl.DateTimeFormat("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
+  if (Number.isNaN(date.getTime())) return "";
+
+  // An ISO date is a calendar label, not a timestamp to shift across zones.
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return date.toISOString().slice(0, 10) === value ? value : "";
+  }
+  const parts = Object.fromEntries(swissCivilDateFormatter.formatToParts(date).map(({ type, value }) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function formatDate(value) {
+  const label = swissCivilDate(value);
+  if (!label) return "-";
+  const [year, month, day] = label.split("-");
+  return `${day}.${month}.${year}`;
 }
 
 function formatDateTime(value) {
@@ -256,15 +276,12 @@ function formatDateTime(value) {
   }).format(date);
 }
 
-function daysUntil(value) {
-  if (!value) return Number.POSITIVE_INFINITY;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return Number.POSITIVE_INFINITY;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const target = new Date(date);
-  target.setHours(0, 0, 0, 0);
-  return Math.ceil((target.getTime() - today.getTime()) / 86400000);
+function daysUntil(value, now = new Date()) {
+  const target = swissCivilDate(value);
+  const today = swissCivilDate(now);
+  if (!target || !today) return Number.POSITIVE_INFINITY;
+  // Compare date labels in UTC instead of dividing a 23- or 25-hour local day.
+  return (Date.parse(target) - Date.parse(today)) / 86400000;
 }
 
 // Massgebliche Einsprachefrist: 14 Tage ab Publikation. Im Kanton Aargau ist
