@@ -94,6 +94,24 @@ test("Automatische Archivierung wartet auf das Ende einer späteren belegten Fri
   }
 });
 
+test("Eine belegte Sommerfrist endet um Mitternacht in Zürich", () => {
+  const db = createDatabase(":memory:", { seedDemoApplications: false });
+  try {
+    const repository = createApplicationsRepository(db);
+    repository.importItems([
+      importedItem("BG-SOMMER", { publicationDate: "2026-05-01", deadlineDate: "2026-07-15" })
+    ], "2026-06-01T08:00:00Z");
+
+    const archiveAt = (instant) => repository.archiveExpiredApplications({ referenceDate: new Date(instant) });
+    assert.equal(archiveAt("2026-07-15T21:59:59Z"), 0);
+    assert.equal(repository.getById("BG-SOMMER").workflowStatus, "new");
+    assert.equal(archiveAt("2026-07-15T22:00:00Z"), 1);
+    assert.equal(repository.getById("BG-SOMMER").workflowStatus, "archived");
+  } finally {
+    db.close();
+  }
+});
+
 test("Fälle ohne Publikationsdatum werden nicht automatisch archiviert", () => {
   const db = createDatabase(":memory:", { seedDemoApplications: false });
   try {
