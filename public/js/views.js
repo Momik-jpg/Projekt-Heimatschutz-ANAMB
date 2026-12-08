@@ -99,14 +99,14 @@ function dueMeta(item) {
   const workflow = item.workflowStatus;
   const days = daysUntil(objectionDeadline(item));
   if (workflow === "cleared" || workflow === "archived") return { cls: "due-ok", txt: "abgeschlossen", days };
-  if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Frist fehlt", days };
+  if (!Number.isFinite(days)) return { cls: "due-soon", txt: "Kein internes Prüfdatum", days };
   if (days <= 0) return { cls: "due-over", txt: formatDueRelative(days), days };
   if (days <= 5) return { cls: "due-soon", txt: formatDueRelative(days), days };
   return { cls: "due-ok", txt: formatDueRelative(days), days };
 }
 
 function _isOverdue(item) {
-  // Überfällig = offener Fall mit Frist in der Vergangenheit.
+  // Überfällig = offener Fall mit internem Prüfdatum in der Vergangenheit.
   // Abgeschlossene/archivierte Fälle gelten nicht als überfällig.
   if (item.workflowStatus === "cleared" || item.workflowStatus === "archived") return false;
   const days = daysUntil(objectionDeadline(item));
@@ -264,7 +264,47 @@ function nextOpenApplication(rows = visibleItems()) {
   return open[(index + 1) % open.length];
 }
 
+function updateCaseListHint(olderRows = []) {
+  if (!el.caseListHint) return;
+  const id = state.selectedId;
+  const outsideList = id && !el.tbody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+  let hint = "";
+  if (outsideList) {
+    hint = !state.showOlder && olderRows.some((item) => item.id === id)
+      ? "Dieser Fall ist unter «Mehr anzeigen» bei den älteren Publikationen."
+      : "Dieser Fall ist in der aktuellen Liste ausgeblendet.";
+  }
+  if (el.caseListHint.textContent !== hint) el.caseListHint.textContent = hint;
+}
+
+function restoreWorklistFocus(previous, olderRows = []) {
+  if (!previous) return;
+  const id = previous.dataset.openApplication;
+  let target;
+  if (id !== undefined) {
+    target = el.tbody.querySelector(`[data-open-application="${CSS.escape(id)}"]`);
+    if (!target && !state.showOlder && olderRows.some((item) => item.id === id)) {
+      target = el.tbody.querySelector("[data-show-older]");
+    }
+  } else if (previous.hasAttribute("data-show-older")) {
+    target = el.tbody.querySelector("[data-show-older]");
+  } else if (previous.hasAttribute("data-reset-empty")) {
+    target = el.tbody.querySelector("[data-reset-empty]");
+  }
+  if (target) target.focus({ preventScroll: true });
+  else el.fltSearch.focus();
+}
+
 function renderTable() {
+  const activeElement = document.activeElement;
+  const previousFocus = el.tbody.contains(activeElement) ? activeElement : null;
+  $$("#view-work th[data-sort]").forEach((header) => {
+    if (header.dataset.sort === state.sortKey) {
+      header.setAttribute("aria-sort", state.sortDir === 1 ? "ascending" : "descending");
+    } else {
+      header.removeAttribute("aria-sort");
+    }
+  });
   const rows = visibleItems();
   el.nextOpen.disabled = !nextOpenApplication(rows);
   el.activeFilterText.textContent = TAB_SUB[state.activeTab] ?? TAB_SUB.all;
@@ -277,6 +317,8 @@ function renderTable() {
       <p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>
       <button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>
     </div></td></tr>`;
+    updateCaseListHint();
+    restoreWorklistFocus(previousFocus);
     return;
   }
 
@@ -319,6 +361,8 @@ function renderTable() {
     ? `<tr class="older-control-row"><td colspan="5"><button class="show-older" type="button" data-show-older aria-expanded="${state.showOlder}">${state.showOlder ? "Ältere Publikationen ausblenden" : `Mehr anzeigen · ${olderRows.length} vor über 14 Tagen publiziert`}</button></td></tr>`
     : "";
   el.tbody.innerHTML = `${recentMarkup}${olderControl}${olderMarkup}`;
+  updateCaseListHint(olderRows);
+  restoreWorklistFocus(previousFocus, olderRows);
 }
 
 function recommendationTitle(item) {
