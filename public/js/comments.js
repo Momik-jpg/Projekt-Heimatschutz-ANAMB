@@ -16,7 +16,7 @@ function renderComments() {
 }
 
 const applicationCommentDrafts = new Map();
-let pendingCommentSubmission = null;
+const pendingCommentSubmissions = new Map();
 
 function rememberApplicationCommentDraft() {
   if (!state.selectedId) return;
@@ -28,15 +28,18 @@ function rememberApplicationCommentDraft() {
 function renderApplicationCommentDraft() {
   const draft = applicationCommentDrafts.get(state.selectedId)?.message ?? "";
   if (el.commentInput.value !== draft) el.commentInput.value = draft;
+  updateCommentSubmitState();
+}
+
+function updateCommentSubmitState() {
+  const pending = pendingCommentSubmissions.has(state.selectedId);
+  if (el.commentSubmit.disabled !== pending) busy(el.commentSubmit, pending, "Speichern...");
 }
 
 function resetApplicationComments() {
   latestCommentsRequest++;
   applicationCommentDrafts.clear();
-  if (pendingCommentSubmission) {
-    pendingCommentSubmission = null;
-    busy(el.commentSubmit, false);
-  }
+  pendingCommentSubmissions.clear();
   state.comments = [];
   el.commentsList.textContent = "";
   el.commentCount.textContent = "0";
@@ -45,17 +48,18 @@ function resetApplicationComments() {
 
 async function submitApplicationComment() {
   const applicationId = state.selectedId;
-  if (pendingCommentSubmission || !applicationId || !el.commentInput.value.trim()) return;
+  if (!applicationId || pendingCommentSubmissions.has(applicationId) || !el.commentInput.value.trim()) return;
   rememberApplicationCommentDraft();
   const draft = applicationCommentDrafts.get(applicationId);
-  pendingCommentSubmission = draft;
-  busy(el.commentSubmit, true, "Speichern...");
+  pendingCommentSubmissions.set(applicationId, draft);
+  const isCurrentSubmission = () => pendingCommentSubmissions.get(applicationId) === draft;
+  updateCommentSubmitState();
   try {
     await requestJson(`/api/applications/${encodeURIComponent(applicationId)}/comments`, {
       method: "POST",
       body: { message: draft.message }
     });
-    if (pendingCommentSubmission !== draft) return;
+    if (!isCurrentSubmission()) return;
     if (applicationCommentDrafts.get(applicationId) === draft) {
       applicationCommentDrafts.delete(applicationId);
     }
@@ -63,13 +67,17 @@ async function submitApplicationComment() {
       renderApplicationCommentDraft();
       await loadComments(applicationId);
     }
-    if (pendingCommentSubmission === draft) toast("Kommentar gespeichert.");
+    if (isCurrentSubmission()) toast(
+      state.selectedId === applicationId ? "Kommentar gespeichert." : `Kommentar zu ${applicationId} gespeichert.`
+    );
   } catch (error) {
-    if (pendingCommentSubmission === draft) toast(error.message);
+    if (isCurrentSubmission()) toast(
+      state.selectedId === applicationId ? error.message : `Kommentar zu ${applicationId} konnte nicht gespeichert werden.`
+    );
   } finally {
-    if (pendingCommentSubmission === draft) {
-      pendingCommentSubmission = null;
-      busy(el.commentSubmit, false);
+    if (isCurrentSubmission()) {
+      pendingCommentSubmissions.delete(applicationId);
+      updateCommentSubmitState();
     }
   }
 }
