@@ -62,8 +62,54 @@ test("extractPublicationDateRange: kein Treffer, kein Jahr, Jahreswechsel", () =
   });
 });
 
+test("Datumsbereiche werden ausserhalb von Dezember–Januar nicht ins Vorjahr verschoben", () => {
+  for (const text of [
+    "Öffentliche Auflage vom 22. Oktober bis 15. Oktober 2026",
+    "Auflagezeitraum: 22.10. – 15.10.2026",
+    "Öffentliche Auflage vom 15. September bis 2. August 2026",
+    "Auflage vom 7. Dezember 2026 bis 5. Januar 2026"
+  ]) {
+    assert.deepEqual(extractPublicationDateRange(text), { publicationDate: "", deadlineDate: "" });
+    assert.deepEqual(normalizeImportedDates({
+      publicationDate: "2026-10-12",
+      deadlineDate: "2026-11-10",
+      text,
+      referenceDate: new Date("2026-10-25T10:00:00Z")
+    }), { publicationDate: "2026-10-12", deadlineDate: "2026-11-10" });
+  }
+});
+
+test("der Dezember–Januar-Wechsel bleibt mit einer bekannten Jahreszahl lesbar", () => {
+  for (const text of [
+    "Auflage vom 28. Dezember 2026 bis 5. Januar",
+    "Auflage vom 28. Dezember bis 5. Januar 2027",
+    "Auflage vom 28. Dezember 2026 bis 5. Januar 2027"
+  ]) {
+    assert.deepEqual(extractPublicationDateRange(text), {
+      publicationDate: "2026-12-28", deadlineDate: "2027-01-05"
+    });
+  }
+});
+
 test("cleanImportedAddress: Entities, alternative Abbruchphrase, Trailing-Zeichen", () => {
   assert.equal(cleanImportedAddress("Hauptstrasse 5 &amp; Co &nbsp; Anbau"), "Hauptstrasse 5 & Co Anbau");
   assert.equal(cleanImportedAddress("Seestrasse 9 Einsprachen sind schriftlich einzureichen"), "Seestrasse 9");
   assert.equal(cleanImportedAddress("Bergweg 3 ,;:"), "Bergweg 3");
+});
+
+test("hält das Publikationsdatum getrennt vom Beginn der Auflage", () => {
+  const referenceDate = new Date("2026-06-20T12:00:00Z");
+  const range = "Öffentliche Auflage vom 5. Juni bis 6. Juli 2026";
+  assert.deepEqual(
+    normalizeImportedDates({ publicationDate: "2026-06-02", text: range, referenceDate }),
+    { publicationDate: "2026-06-02", deadlineDate: "2026-07-06" }
+  );
+  assert.deepEqual(
+    normalizeImportedDates({ publicationDate: "2026-06-05", text: `Publiziert am 2. Juni 2026. ${range}`, referenceDate }),
+    { publicationDate: "2026-06-02", deadlineDate: "2026-07-06" }
+  );
+  assert.deepEqual(
+    normalizeImportedDates({ text: `Publikationsdatum: 2026-06-25. ${range}`, referenceDate }),
+    { publicationDate: "2026-06-05", deadlineDate: "2026-07-06" }
+  );
 });
