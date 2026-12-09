@@ -317,6 +317,17 @@ function worklistEmptyState() {
     '<button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>';
 }
 
+function partitionWorklistRows(rows, referenceDate) {
+  if (hasWorklistFilters()) return { recentRows: rows, olderRows: [] };
+  const recentRows = [];
+  const olderRows = [];
+  for (const item of rows) {
+    const section = publicationAgeDays(item, referenceDate) > 14 ? olderRows : recentRows;
+    section.push(item);
+  }
+  return { recentRows, olderRows };
+}
+
 function renderTable() {
   const activeElement = document.activeElement;
   const previousFocus = el.tbody.contains(activeElement) ? activeElement : null;
@@ -342,11 +353,8 @@ function renderTable() {
     return;
   }
 
-  // A matching older case is a search result, not an item to hide under “More”.
-  // Keep the user's expansion choice intact for when they clear the search.
-  const searching = Boolean(state.filters.search.trim());
-  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item) > 14);
+  // Filtered lists show every match while retaining the usual expansion choice.
+  const { recentRows, olderRows } = partitionWorklistRows(rows);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";

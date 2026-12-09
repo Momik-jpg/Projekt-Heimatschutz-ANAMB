@@ -57,3 +57,15 @@ test("only offers to reset the filters when a filter or tab is active", () => {
     assert.match(runViews(state)("worklistEmptyState()"), /data-reset-empty/);
   }
 });
+
+test("puts older matches in the visible list while a structured filter is active", () => {
+  const rows = [{ id: "old", publicationDate: "old" }, { id: "new", publicationDate: "new" }];
+  const state = { activeTab: "all", selectedRegions: new Set(),
+    filters: { search: "", municipality: "", protection: "", workflow: "" } };
+  const run = runViews(state, { rows, daysUntil: (date) => date === "old" ? -30 : -2 });
+  assert.equal(run("partitionWorklistRows(rows).olderRows[0].id"), "old");
+
+  state.filters.workflow = "new";
+  assert.equal(run("partitionWorklistRows(rows).olderRows.length"), 0);
+  assert.equal(run("partitionWorklistRows(rows).recentRows.length"), 2);
+});
