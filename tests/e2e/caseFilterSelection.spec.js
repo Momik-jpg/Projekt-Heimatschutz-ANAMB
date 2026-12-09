@@ -60,3 +60,26 @@ test("Die Filter-Rücksetzung verlässt auch den leeren Wichtig-Reiter", async (
   await expect(page.getByRole("button", { name: /Fall RESET-TAB.*öffnen/ })).toBeVisible();
   await expect(page.locator("#fltSearch")).toBeFocused();
 });
+
+test("Ein Reiterwechsel behält den offenen Fall und seinen ungespeicherten Entwurf", async ({ page }) => {
+  await page.route(/^https:\/\//, (route) => route.abort());
+  await page.clock.setFixedTime(new Date("2026-06-25T12:00:00Z"));
+  const item = {
+    id: "TAB-DRAFT", municipality: "Aarau", publicationDate: "2026-06-24",
+    workflowStatus: "new", protectionStatus: "no-hit", note: "Original", isRead: true
+  };
+  await page.route("**/api/applications", (route) => route.fulfill({ json: { items: [item] } }));
+  await page.route("**/api/applications/TAB-DRAFT", (route) => route.fulfill({ json: item }));
+  await page.route("**/api/applications/TAB-DRAFT/comments", (route) => route.fulfill({ json: { items: [] } }));
+  await page.goto("/");
+  await page.locator("#loginUsername").fill("master");
+  await page.locator("#loginPassword").fill("E2ETestMaster123!");
+  await page.locator("#loginButton").click();
+  await page.getByRole("button", { name: /Fall TAB-DRAFT.*öffnen/ }).click();
+  const note = page.getByRole("textbox", { name: "Interne Notiz" });
+  await note.fill("Entwurf");
+  await page.locator(".tab[data-tab=important]").click();
+
+  await expect(note).toHaveValue("Entwurf");
+  await expect(page.getByText("Dieser Fall ist in der aktuellen Liste ausgeblendet.")).toBeVisible();
+});
