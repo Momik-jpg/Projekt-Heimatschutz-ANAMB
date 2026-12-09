@@ -204,6 +204,12 @@ function wireEvents() {
   el.fltProt.addEventListener("change", (event) => { state.filters.protection = event.target.value; state.showOlder = false; renderTable(); });
   el.fltWf.addEventListener("change", (event) => { state.filters.workflow = event.target.value; state.showOlder = false; renderTable(); });
   el.resetFilters.addEventListener("click", () => {
+    state.activeTab = "all";
+    $$(".tab").forEach((button) => {
+      const active = button.dataset.tab === "all";
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     state.filters = { search: "", municipality: "", protection: "", workflow: "" };
     state.selectedRegions.clear();
     state.showOlder = false;

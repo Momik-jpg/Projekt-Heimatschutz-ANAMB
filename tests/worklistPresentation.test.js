@@ -69,3 +69,9 @@ test("puts older matches in the visible list while a structured filter is active
   assert.equal(run("partitionWorklistRows(rows).olderRows.length"), 0);
   assert.equal(run("partitionWorklistRows(rows).recentRows.length"), 2);
 });
+
+test("treats whitespace, absent municipality and inactive selectors as no active filters", () => {
+  const run = runViews({ activeTab: "all", selectedRegions: new Set(),
+    filters: { search: "\t  ", municipality: "", protection: "", workflow: "" } });
+  assert.equal(run("hasWorklistFilters()"), false);
+});
