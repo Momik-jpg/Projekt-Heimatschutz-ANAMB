@@ -12,7 +12,7 @@ function runViews(state, extra = {}) {
 }
 
 test("preserves a municipality filter when the refreshed data no longer lists that municipality", () => {
-  const select = {};
+  const select = { options: [] };
   const run = runViews({
     filters: { municipality: "Aarau" },
     dashboard: { municipalities: ["Baden"] },
@@ -24,4 +24,22 @@ test("preserves a municipality filter when the refreshed data no longer lists th
   assert.equal(select.value, "Aarau");
   assert.match(select.innerHTML, /value="Aarau"/);
   assert.match(select.innerHTML, /value="Wettingen"/);
+});
+
+test("keeps an unchanged open municipality select intact across refreshes", () => {
+  let writes = 0;
+  const select = {
+    value: "Baden",
+    options: [{ value: "" }, { value: "Baden" }, { value: "Wettingen" }],
+    set innerHTML(_markup) { writes += 1; }
+  };
+  const run = runViews({
+    filters: { municipality: "Baden" },
+    dashboard: { municipalities: ["Wettingen", "Baden"] },
+    items: []
+  }, { el: { fltMun: select } });
+
+  run("renderMunicipalityOptions()");
+  assert.equal(writes, 0);
+  assert.equal(select.value, "Baden");
 });

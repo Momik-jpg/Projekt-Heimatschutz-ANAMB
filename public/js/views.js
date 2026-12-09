@@ -252,10 +252,15 @@ function renderMunicipalityOptions() {
     municipalities.add(item.municipality);
   });
   const options = [...municipalities].filter(Boolean).sort((a, b) => a.localeCompare(b, "de-CH"));
-  el.fltMun.innerHTML = `<option value="">Alle Gemeinden</option>${options
-    .map((municipality) => `<option value="${escapeHtml(municipality)}">${escapeHtml(municipality)}</option>`)
-    .join("")}`;
-  el.fltMun.value = selected;
+  const previous = el.fltMun.options;
+  const unchanged = previous.length === options.length + 1 &&
+    options.every((name, index) => previous[index + 1].value === name);
+  if (!unchanged) {
+    el.fltMun.innerHTML = `<option value="">Alle Gemeinden</option>${options
+      .map((municipality) => `<option value="${escapeHtml(municipality)}">${escapeHtml(municipality)}</option>`)
+      .join("")}`;
+  }
+  if (el.fltMun.value !== selected) el.fltMun.value = selected;
 }
 
 function nextOpenApplication(rows = visibleItems()) {
