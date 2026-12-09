@@ -43,3 +43,17 @@ test("keeps an unchanged open municipality select intact across refreshes", () =
   assert.equal(writes, 0);
   assert.equal(select.value, "Baden");
 });
+
+test("only offers to reset the filters when a filter or tab is active", () => {
+  const base = { activeTab: "all", selectedRegions: new Set(),
+    filters: { search: "  ", municipality: "", protection: "", workflow: "" } };
+  assert.match(runViews(base)("worklistEmptyState()"), /Keine aktuellen Baugesuche/);
+  assert.doesNotMatch(runViews(base)("worklistEmptyState()"), /data-reset-empty/);
+  for (const state of [
+    { ...base, activeTab: "important" },
+    { ...base, selectedRegions: new Set(["Baden"]) },
+    { ...base, filters: { ...base.filters, municipality: "Aarau" } }
+  ]) {
+    assert.match(runViews(state)("worklistEmptyState()"), /data-reset-empty/);
+  }
+});

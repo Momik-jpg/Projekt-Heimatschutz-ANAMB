@@ -301,6 +301,22 @@ function restoreWorklistFocus(previous, olderRows = []) {
   else el.fltSearch.focus();
 }
 
+function hasWorklistFilters() {
+  return Boolean(
+    state.activeTab !== "all" || state.selectedRegions.size ||
+    state.filters.search.trim() || state.filters.municipality ||
+    state.filters.protection || state.filters.workflow
+  );
+}
+
+function worklistEmptyState() {
+  if (!hasWorklistFilters()) {
+    return "<h3>Keine aktuellen Baugesuche</h3><p>Neue Fälle erscheinen nach der nächsten erfolgreichen Synchronisation.</p>";
+  }
+  return '<h3>Keine Baugesuche gefunden</h3><p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>' +
+    '<button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>';
+}
+
 function renderTable() {
   const activeElement = document.activeElement;
   const previousFocus = el.tbody.contains(activeElement) ? activeElement : null;
@@ -319,9 +335,7 @@ function renderTable() {
 
   if (!rows.length) {
     el.tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
-      <h3>Keine Baugesuche gefunden</h3>
-      <p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>
-      <button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>
+      ${worklistEmptyState()}
     </div></td></tr>`;
     updateCaseListHint();
     restoreWorklistFocus(previousFocus);
