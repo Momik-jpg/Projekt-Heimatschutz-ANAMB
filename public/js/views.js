@@ -247,6 +247,7 @@ function updateTabCounts(referenceDate = new Date()) {
 function renderMunicipalityOptions() {
   const selected = state.filters.municipality;
   const municipalities = new Set(state.dashboard?.municipalities ?? []);
+  if (selected) municipalities.add(selected);
   state.items.forEach((item) => {
     municipalities.add(item.municipality);
   });
