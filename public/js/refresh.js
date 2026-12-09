@@ -24,7 +24,13 @@ let latestApplicationsRequest = 0;
 async function loadApplications() {
   const request = ++latestApplicationsRequest;
   const stamp = decisionListReadStamp();
-  const payload = await requestJson("/api/applications");
+  let payload;
+  try {
+    payload = await requestJson("/api/applications");
+  } catch (error) {
+    if (request === latestApplicationsRequest) throw error;
+    return null;
+  }
   if (request !== latestApplicationsRequest) return null;
   const items = reconcileDecisionList(payload.items ?? [], stamp);
   if (!items) return null;
