@@ -100,3 +100,17 @@ test("parcel lookup finds every exact recorded plot without confusing street num
   assert.deepEqual(runWorklist({ items, search: "Parzellen 7631 und 17631" }), []);
   assert.deepEqual(runWorklist({ items, search: "Parzellen:7631a" }), ["test-d"]);
 });
+
+test("abbreviated and semicolon-separated parcel searches use recorded parcels", () => {
+  const items = [
+    { id: "both", municipality: "Baden", parcel: "93, 148a" },
+    { id: "street", municipality: "Baden", address: "Teststrasse 93", parcel: "148a" },
+    { id: "other", municipality: "Aarau", parcel: "93; 148a" }
+  ];
+  for (const search of ["Parz. 93; 148a Baden", "Baden Parz.:93;148a", "Baden PARZELLEN 93;148A"]) {
+    assert.deepEqual(runWorklist({ items, search }), ["both"], search);
+  }
+  assert.deepEqual(runWorklist({ items, search: "Parz. 93;148a", municipality: "Aarau" }), ["other"]);
+  assert.deepEqual(runWorklist({ items, search: "Baden Parz. 93;148" }), []);
+  assert.deepEqual(runWorklist({ items, search: "Baden Parz. 999" }), []);
+});
