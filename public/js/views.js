@@ -247,14 +247,20 @@ function updateTabCounts(referenceDate = new Date()) {
 function renderMunicipalityOptions() {
   const selected = state.filters.municipality;
   const municipalities = new Set(state.dashboard?.municipalities ?? []);
+  if (selected) municipalities.add(selected);
   state.items.forEach((item) => {
     municipalities.add(item.municipality);
   });
   const options = [...municipalities].filter(Boolean).sort((a, b) => a.localeCompare(b, "de-CH"));
-  el.fltMun.innerHTML = `<option value="">Alle Gemeinden</option>${options
-    .map((municipality) => `<option value="${escapeHtml(municipality)}">${escapeHtml(municipality)}</option>`)
-    .join("")}`;
-  el.fltMun.value = selected;
+  const previous = el.fltMun.options;
+  const unchanged = previous.length === options.length + 1 &&
+    options.every((name, index) => previous[index + 1].value === name);
+  if (!unchanged) {
+    el.fltMun.innerHTML = `<option value="">Alle Gemeinden</option>${options
+      .map((municipality) => `<option value="${escapeHtml(municipality)}">${escapeHtml(municipality)}</option>`)
+      .join("")}`;
+  }
+  if (el.fltMun.value !== selected) el.fltMun.value = selected;
 }
 
 function nextOpenApplication(rows = visibleItems()) {
@@ -295,6 +301,33 @@ function restoreWorklistFocus(previous, olderRows = []) {
   else el.fltSearch.focus();
 }
 
+function hasWorklistFilters() {
+  return Boolean(
+    state.activeTab !== "all" || state.selectedRegions.size ||
+    state.filters.search.trim() || state.filters.municipality ||
+    state.filters.protection || state.filters.workflow
+  );
+}
+
+function worklistEmptyState() {
+  if (!hasWorklistFilters()) {
+    return "<h3>Keine aktuellen Baugesuche</h3><p>Neue Fälle erscheinen nach der nächsten erfolgreichen Synchronisation.</p>";
+  }
+  return '<h3>Keine Baugesuche gefunden</h3><p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>' +
+    '<button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>';
+}
+
+function partitionWorklistRows(rows, referenceDate) {
+  if (hasWorklistFilters()) return { recentRows: rows, olderRows: [] };
+  const recentRows = [];
+  const olderRows = [];
+  for (const item of rows) {
+    const section = publicationAgeDays(item, referenceDate) > 14 ? olderRows : recentRows;
+    section.push(item);
+  }
+  return { recentRows, olderRows };
+}
+
 function renderTable() {
   const activeElement = document.activeElement;
   const previousFocus = el.tbody.contains(activeElement) ? activeElement : null;
@@ -313,20 +346,15 @@ function renderTable() {
 
   if (!rows.length) {
     el.tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">
-      <h3>Keine Baugesuche gefunden</h3>
-      <p>Filter zurücksetzen oder einen anderen Reiter wählen.</p>
-      <button class="btn ghost" type="button" data-reset-empty>Filter zurücksetzen</button>
+      ${worklistEmptyState()}
     </div></td></tr>`;
     updateCaseListHint();
     restoreWorklistFocus(previousFocus);
     return;
   }
 
-  // A matching older case is a search result, not an item to hide under “More”.
-  // Keep the user's expansion choice intact for when they clear the search.
-  const searching = Boolean(state.filters.search.trim());
-  const recentRows = searching ? rows : rows.filter((item) => publicationAgeDays(item) <= 14);
-  const olderRows = searching ? [] : rows.filter((item) => publicationAgeDays(item) > 14);
+  // Filtered lists show every match while retaining the usual expansion choice.
+  const { recentRows, olderRows } = partitionWorklistRows(rows);
   const scaleLabel = (scale) => {
     if (scale === "klein") return "Klein";
     if (scale === "mittel") return "Mittel";

@@ -175,12 +175,8 @@ function wireEvents() {
         entry.classList.toggle("active", active);
         entry.setAttribute("aria-pressed", String(active));
       });
-      if (state.selectedId && !visibleItems().some((item) => item.id === state.selectedId)) {
-        state.selectedId = null;
-      }
+      // Switching tabs changes the list, while keeping the current case and draft.
       renderTable();
-      renderDetail();
-      if (state.selectedId) loadComments(state.selectedId);
     });
   });
 
@@ -204,6 +200,12 @@ function wireEvents() {
   el.fltProt.addEventListener("change", (event) => { state.filters.protection = event.target.value; state.showOlder = false; renderTable(); });
   el.fltWf.addEventListener("change", (event) => { state.filters.workflow = event.target.value; state.showOlder = false; renderTable(); });
   el.resetFilters.addEventListener("click", () => {
+    state.activeTab = "all";
+    $$(".tab").forEach((button) => {
+      const active = button.dataset.tab === "all";
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     state.filters = { search: "", municipality: "", protection: "", workflow: "" };
     state.selectedRegions.clear();
     state.showOlder = false;
