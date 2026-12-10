@@ -51,8 +51,12 @@ test("Tastaturfokus folgt einem geöffneten Fall und bleibt beim Aufklappen ält
   await recentCase.focus();
   await page.keyboard.press("Enter");
   await expect(heading).toBeFocused();
+  const source = page.locator("#sourceLink");
+  await expect(source).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.locator("#sourceLink")).toBeFocused();
+  await expect(page.locator("#nextOpen")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(source).toBeFocused();
 
   await recentCase.click();
   await expect(page.locator("#detailHelper")).toContainText("FOCUS-RECENT");
