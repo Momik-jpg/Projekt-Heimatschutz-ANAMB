@@ -278,7 +278,7 @@ function renderSourceEvidence(item) {
       let linkLabel = "Quelle öffnen";
       if (/^https?:\/\/amtsblatt\.ag\.ch\/publikationen\/?(?:[?#]|$)/i.test(sourceUrl)) {
         linkLabel = "Amtsblatt-Übersicht öffnen";
-      } else if (/^https?:\/\/amtsblatt\.ag\.ch\/ekab\/[^/?#]+\/publikation\/?(?:[?#]|$)/i.test(sourceUrl)) {
+      } else if (isAmtsblattPublicationUrl(sourceUrl)) {
         linkLabel = "Amtsblatt-Publikation öffnen";
       }
       const sourceName = [entry.sourceName, entry.sourceReference].filter(Boolean).join(" · ");
@@ -337,7 +337,20 @@ function fallbackSourceLinkLabel(sourceName = "") {
   return /amtsblatt/i.test(sourceName) ? "Amtsblatt öffnen" : "Originalquelle öffnen";
 }
 
+function isAmtsblattPublicationUrl(url) {
+  return /^https?:\/\/amtsblatt\.ag\.ch\/ekab\/[^/?#]+\/publikation\/?(?:[?#]|$)/i.test(url);
+}
+
 function preferredMunicipalitySourceLink(item) {
+  const sourceUrl = String(item.sourceUrl || "").trim();
+  if (isAmtsblattPublicationUrl(sourceUrl)) {
+    return {
+      url: sourceUrl,
+      label: "Amtsblatt-Publikation öffnen",
+      name: item.source || "Amtsblatt"
+    };
+  }
+
   const municipalityUrl = String(item.municipalitySourceUrl || "").trim();
   const municipalitySourcePageUrl = sourceContainerUrl(municipalityUrl);
   if (isHttpUrl(municipalitySourcePageUrl)) {
@@ -348,7 +361,6 @@ function preferredMunicipalitySourceLink(item) {
     };
   }
 
-  const sourceUrl = String(item.sourceUrl || "").trim();
   const sourcePageUrl = sourceContainerUrl(sourceUrl);
   if (isHttpUrl(sourcePageUrl)) {
     return {
