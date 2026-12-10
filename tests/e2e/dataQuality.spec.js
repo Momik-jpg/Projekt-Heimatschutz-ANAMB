@@ -133,7 +133,7 @@ test("Internes Prüfdatum und Fristangabe bleiben bei unterschiedlicher Herkunft
   await page.route("**/api/agis/**", (route) => route.abort());
   await loginAndRevealApplications(page);
 
-  const sort = page.getByRole("button", { name: "Prüfdatum", exact: true });
+  const sort = page.getByRole("button", { name: "Internes Prüfdatum", exact: true });
   await expect(sort).toHaveAccessibleDescription(/14 Tage ab Publikation.*amtlichen Publikation/);
   await expect(page.locator("#worklistDateHint")).toBeVisible();
   await expect(page.locator('tr[data-id="FIXTURE-EXPLICIT"] .cell-due')).toHaveText("15.06.2026");
