@@ -157,7 +157,9 @@ Die Suche durchsucht:
 
 ### Ort
 
-Filtert auf eine bestimmte Gemeinde.
+Filtert auf eine bestimmte Gemeinde. Passende ältere Gesuche erscheinen
+direkt in der Arbeitsliste. Wenn du den Filter entfernst, findest du
+eingeklappte ältere Gesuche wieder unter **Mehr anzeigen**.
 
 ### AGIS-Treffer
 
