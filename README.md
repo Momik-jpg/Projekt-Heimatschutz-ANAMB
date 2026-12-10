@@ -114,7 +114,7 @@ abfliessen. Die geprüften Schriftdateien liegen versioniert unter `public/fonts
 PowerShell:
 
 ```powershell
-npm install
+npm ci
 $env:MASTER_ACCOUNT_PASSWORD = Read-Host "Master-Passwort für diese lokale Sitzung"
 npm start
 ```
@@ -127,6 +127,16 @@ wird er an `MASTER_SETUP_EMAIL` gesendet. Ohne SMTP wird aus Sicherheitsgründen
 kein Klartext-Schlüssel in Logs geschrieben.
 Im Login-Bildschirm unter "Master-Konto einrichten" Schlüssel und neues Passwort
 eingeben.
+
+## Änderungen lokal prüfen
+
+Nach `npm ci` lassen sich die Node-Tests und die Lint-Prüfung ohne laufenden
+Anwendungsserver starten.
+
+```powershell
+npm test
+npm run lint
+```
 
 ## Wichtige Umgebungsvariablen
 
