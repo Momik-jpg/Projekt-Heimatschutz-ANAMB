@@ -25,8 +25,20 @@ function updateDecisionSubmitState() {
   }
 }
 
+function updateNoteDraftStatus() {
+  if (!el.noteDraftStatus) return;
+  const item = displayedDecision?.id === state.selectedId
+    ? state.items.find((entry) => entry.id === state.selectedId)
+    : null;
+  const changed = item && el.fNote.value !== displayedDecision.saved.fNote;
+  el.noteDraftStatus.textContent = changed
+    ? `Ungespeicherter Entwurf für ${item.id}${item.municipality ? ` · ${item.municipality}` : ""}`
+    : "";
+}
+
 function setDisplayedDecision(id, saved) {
   displayedDecision = id == null ? null : { id, saved };
+  updateNoteDraftStatus();
   updateDecisionSubmitState();
 }
 
@@ -53,6 +65,7 @@ function resetApplicationDecisionDrafts() {
   lastDecisionFieldWrite.clear();
   decisionRevision = 0;
   displayedDecision = null;
+  updateNoteDraftStatus();
   el.fNote.value = "";
   el.fAssignee.value = "";
   el.fWorkflow.value = "new";
@@ -162,5 +175,9 @@ async function patchSelectedApplication(changes, message) {
   if (refreshDetails) latestDetailRequest++;
   state.items = state.items.map((item) => (item.id === updated.id ? { ...item, ...updated } : item));
   renderAll({ refreshDetails, decisionFieldsBeforeRequest });
+  if (refreshDetails && el.noteDraftStatus && Object.hasOwn(updated, "note") &&
+      previous?.note !== updated.note && el.fNote.value === (updated.note || "")) {
+    el.noteDraftStatus.textContent = "Notiz gespeichert.";
+  }
   toast(state.selectedId === applicationId ? message : `Fall ${applicationId}: ${message}`);
 }

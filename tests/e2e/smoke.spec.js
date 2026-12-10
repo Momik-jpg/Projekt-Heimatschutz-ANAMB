@@ -66,7 +66,7 @@ test("Arbeitsliste: Tastatur sortiert Spalten und meldet die Sortierrichtung", a
 
   const columns = page.locator("#view-work th[aria-sort]");
   const municipality = page.getByRole("button", { name: "Gemeinde", exact: true });
-  const reviewDate = page.getByRole("button", { name: "Prüfdatum", exact: true });
+  const reviewDate = page.getByRole("button", { name: "Internes Prüfdatum", exact: true });
 
   await expect(columns).toHaveCount(0);
   await municipality.focus();

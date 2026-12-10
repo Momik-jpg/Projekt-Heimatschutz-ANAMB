@@ -310,6 +310,7 @@ function wireEvents() {
     }
   });
 
+  el.fNote.addEventListener("input", updateNoteDraftStatus);
   el.commentInput.addEventListener("input", rememberApplicationCommentDraft);
   el.commentSubmit.closest("form").addEventListener("submit", (event) => {
     event.preventDefault();
