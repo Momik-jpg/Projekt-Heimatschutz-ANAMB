@@ -130,10 +130,12 @@ eingeben.
 
 ## Änderungen lokal prüfen
 
-Nach `npm ci` lassen sich die Node-Tests und die Lint-Prüfung ohne laufenden
-Anwendungsserver starten.
+Öffne eine separate PowerShell, in der `MASTER_ACCOUNT_PASSWORD`
+nicht gesetzt ist. Führe die Befehle im Projektordner mit Node.js 24 oder
+neuer aus. Die Tests starten ihren eigenen Testserver.
 
 ```powershell
+npm ci
 npm test
 npm run lint
 ```
