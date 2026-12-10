@@ -140,6 +140,11 @@ npm test
 npm run lint
 ```
 
+Bei einem frischen Checkout oder nach einer Änderung an `package-lock.json`
+führst du `npm ci` aus. Mit bereits installierten, unveränderten Abhängigkeiten
+kannst du direkt mit `npm test` beginnen. Plane für den vollständigen Testlauf
+einige Minuten ein.
+
 ## Wichtige Umgebungsvariablen
 
 ```env
