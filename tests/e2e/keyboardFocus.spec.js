@@ -10,7 +10,12 @@ test("Tastaturfokus folgt einem geöffneten Fall und bleibt beim Aufklappen ält
     isRead: true
   };
   const items = [
-    { ...base, id: "FOCUS-RECENT", publicationDate: "2026-06-20" },
+    {
+      ...base,
+      id: "FOCUS-RECENT",
+      publicationDate: "2026-06-20",
+      sourceUrl: "https://amtsblatt.ag.ch/publikationen/"
+    },
     { ...base, id: "FOCUS-OLDER", publicationDate: "2026-06-01" }
   ];
   await page.route("**/api/applications", (route) => route.fulfill({ json: { items } }));
@@ -42,7 +47,18 @@ test("Tastaturfokus folgt einem geöffneten Fall und bleibt beim Aufklappen ält
   await page.keyboard.press("Tab");
   await expect(page.locator("#nextOpen")).toBeFocused();
 
-  await page.getByRole("button", { name: /Fall FOCUS-RECENT.*öffnen/ }).click();
+  const recentCase = page.getByRole("button", { name: /Fall FOCUS-RECENT.*öffnen/ });
+  await recentCase.focus();
+  await page.keyboard.press("Enter");
+  await expect(heading).toBeFocused();
+  const source = page.locator("#sourceLink");
+  await expect(source).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#nextOpen")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(source).toBeFocused();
+
+  await recentCase.click();
   await expect(page.locator("#detailHelper")).toContainText("FOCUS-RECENT");
   await expect(heading).not.toBeFocused();
 });
