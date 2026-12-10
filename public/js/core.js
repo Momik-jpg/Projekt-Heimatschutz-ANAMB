@@ -205,6 +205,7 @@ function collectElements() {
     fWorkflow: $("#fWorkflow"),
     fAssignee: $("#fAssignee"),
     fNote: $("#fNote"),
+    noteDraftStatus: $("#noteDraftStatus"),
     saveBtn: $("#saveBtn"),
     decisionPending: $("#decisionPending"),
     clearBtn: $("#clearBtn"),

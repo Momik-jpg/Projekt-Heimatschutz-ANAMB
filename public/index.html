@@ -358,7 +358,8 @@
               </label>
               <label><span>Zuständig</span><input id="fAssignee" type="text" placeholder="Name oder Team"></label>
             </div>
-            <label><span>Interne Notiz</span><textarea id="fNote" placeholder="Zum Beispiel: genauer prüfen, Rückfrage nötig, bereits erledigt"></textarea></label>
+            <label><span>Interne Notiz</span><textarea id="fNote" aria-describedby="noteDraftStatus" placeholder="Zum Beispiel: genauer prüfen, Rückfrage nötig, bereits erledigt"></textarea></label>
+            <p id="noteDraftStatus" class="sub" role="status"></p>
             <div class="btn-row">
               <button id="saveBtn" class="btn" type="submit">Entscheidung erfassen</button>
               <button id="clearBtn" class="btn ghost" type="button">Als erledigt markieren</button>
