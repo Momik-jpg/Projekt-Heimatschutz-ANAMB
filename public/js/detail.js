@@ -275,6 +275,12 @@ function renderSourceEvidence(item) {
       const sourceUrl = String(entry.sourceUrl || "").trim();
       const hasSourceUrl = /^https?:\/\//i.test(sourceUrl);
       const title = evidenceSourceLabel(entry.sourceKind);
+      let linkLabel = "Quelle öffnen";
+      if (/^https?:\/\/amtsblatt\.ag\.ch\/publikationen\/?(?:[?#]|$)/i.test(sourceUrl)) {
+        linkLabel = "Amtsblatt-Übersicht öffnen";
+      } else if (/^https?:\/\/amtsblatt\.ag\.ch\/ekab\/[^/?#]+\/publikation\/?(?:[?#]|$)/i.test(sourceUrl)) {
+        linkLabel = "Amtsblatt-Publikation öffnen";
+      }
       const sourceName = [entry.sourceName, entry.sourceReference].filter(Boolean).join(" · ");
       const facts = [
         ["Publiziert", formatDate(entry.publicationDate)],
@@ -293,7 +299,7 @@ function renderSourceEvidence(item) {
         </dl>
         ${
           hasSourceUrl
-            ? `<a class="source-evidence-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noreferrer">Quelle öffnen</a>`
+            ? `<a class="source-evidence-link" href="${escapeHtml(sourceUrl)}" target="_blank" rel="noreferrer">${linkLabel}</a>`
             : ""
         }
       </article>`;
