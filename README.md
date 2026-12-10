@@ -114,7 +114,7 @@ abfliessen. Die geprüften Schriftdateien liegen versioniert unter `public/fonts
 PowerShell:
 
 ```powershell
-npm install
+npm ci
 $env:MASTER_ACCOUNT_PASSWORD = Read-Host "Master-Passwort für diese lokale Sitzung"
 npm start
 ```
@@ -127,6 +127,23 @@ wird er an `MASTER_SETUP_EMAIL` gesendet. Ohne SMTP wird aus Sicherheitsgründen
 kein Klartext-Schlüssel in Logs geschrieben.
 Im Login-Bildschirm unter "Master-Konto einrichten" Schlüssel und neues Passwort
 eingeben.
+
+## Änderungen lokal prüfen
+
+Öffne eine separate PowerShell, in der `MASTER_ACCOUNT_PASSWORD`
+nicht gesetzt ist. Führe die Befehle im Projektordner mit Node.js 24 oder
+neuer aus. Die Tests starten ihren eigenen Testserver.
+
+```powershell
+npm ci
+npm test
+npm run lint
+```
+
+Bei einem frischen Checkout oder nach einer Änderung an `package-lock.json`
+führst du `npm ci` aus. Mit bereits installierten, unveränderten Abhängigkeiten
+kannst du direkt mit `npm test` beginnen. Plane für den vollständigen Testlauf
+einige Minuten ein.
 
 ## Wichtige Umgebungsvariablen
 
