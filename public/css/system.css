@@ -1,0 +1,68 @@
+/* =====================================================================
+   System — letzte Ebene (webdesign-pro v5, Dez 2026)
+   IDEE: Ein Werkzeug wie ein Baugespann: wenige, gerade Linien zeigen,
+   wo etwas entsteht. Darum ruhig, dicht, eine Farbe, ein Signaturmoment.
+   TOKENS: 8 Schriftgrössen (--t-xs … --t-4xl), 3 Gewichte (--w-text,
+   --w-ui, --w-display), 3 Kurven, 3 Dauern, 2 Radien plus Pille (tokens.css).
+   SIGNATUR: Auf der Anmeldeseite wird das Baugespann einmal aufgestellt
+   (img/baugespann-zeichnen.svg, ruht bei reduzierter Bewegung).
+   ===================================================================== */
+
+body { font-weight: var(--w-text); }
+
+b, strong, th, legend, dt,
+h2, h3, h4, h5, h6 { font-weight: var(--w-ui); }
+
+h1,
+.titleband h1,
+.auth-copy h1 {
+  font-weight: var(--w-display);
+  letter-spacing: -0.02em;
+  word-spacing: 0.06em;
+  line-height: 1.05;
+  padding-bottom: 0.04em;
+}
+
+.auth-copy h1 { letter-spacing: -0.025em; line-height: 1.02; }
+
+small { font-size: var(--t-xs); }
+
+/* Kartenknöpfe im Stil des Werkzeugs statt Leaflet-Standard */
+.leaflet-bar { border-radius: var(--r-sm); }
+.leaflet-bar a,
+.leaflet-bar a:first-child,
+.leaflet-bar a:last-child,
+.leaflet-touch .leaflet-bar a:first-child,
+.leaflet-touch .leaflet-bar a:last-child { border-radius: 0; color: var(--brand-800); }
+.leaflet-control-zoom a span { font: var(--w-ui) var(--t-xl)/1 var(--font); }
+
+/* Zahlen, Daten und Zähler stehen spaltengenau */
+time, td, .stat .v, .nav-badge, .tab-count, .count, .spark-sum,
+[data-count], .meta-grid dd { font-variant-numeric: tabular-nums; }
+
+/* WCAG 2.2, 2.4.11: der fixierte Tabellenkopf verdeckt den Fokus nicht */
+.table-shell { scroll-padding-top: 44px; }
+.detail-panel { scroll-margin-top: 12px; }
+
+/* Signatur: Das Motiv steigt nach dem Aufstellen leicht in die Fläche */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-motif { animation: motifRuhe var(--dur-3) var(--ease-reveal) 1.6s both; }
+}
+@keyframes motifRuhe { from { opacity: 1; } to { opacity: .82; } }
+
+/* Druck: ein Fall auf A4, ohne Bedienleisten */
+@media print {
+  @page { margin: 16mm 14mm; }
+  html, body { background: #fff !important; color: #000; }
+  body::before, .masthead, .titleband, .list-panel, .tabs, .filter-bar,
+  .panel-tools, .detail-back, #nextOpen, .toast, .skip-link,
+  .map-wrap, .leaflet-container, button, .btn { display: none !important; }
+  .workspace, .work-grid, main { display: block !important; height: auto !important; }
+  .detail-panel {
+    position: static !important; height: auto !important; overflow: visible !important;
+    border: 0 !important; box-shadow: none !important; width: 100% !important;
+  }
+  .detail-panel * { color: #000 !important; background: transparent !important; box-shadow: none !important; }
+  h1, h2, h3 { break-after: avoid; }
+  tr, .comment, .decision { break-inside: avoid; }
+}

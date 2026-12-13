@@ -57,8 +57,8 @@ body.dark .tab.active .tab-count {
   padding: 0;
   margin-right: 3px;
   color: var(--ink-600);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--t-xs);
+  font-weight: var(--w-display);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -71,10 +71,10 @@ body.dark .tab.active .tab-count {
   background: #f8fafc;
   color: var(--ink-700);
   font: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--t-xs);
+  font-weight: var(--w-ui);
   cursor: pointer;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+  transition: background-color var(--t), border-color var(--t), color var(--t);
 }
 
 .region-filter:hover {
@@ -92,7 +92,7 @@ body.dark .tab.active .tab-count {
 .region-hint {
   margin-left: auto;
   color: var(--ink-500);
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 
 tbody tr.unread td {
@@ -101,7 +101,7 @@ tbody tr.unread td {
 
 tbody tr.unread .cell-mun,
 tbody tr.unread .cell-app-title {
-  font-weight: 850;
+  font-weight: var(--w-display);
 }
 
 .unread-dot {
@@ -135,10 +135,10 @@ tbody tr.unread .cell-app-title {
   border-radius: var(--r-md);
   background: var(--brand-700);
   color: #fff;
-  font-weight: 600;
+  font-weight: var(--w-ui);
   text-decoration: none;
   box-shadow: var(--shadow);
-  transition: top .15s ease;
+  transition: top var(--t);
 }
 .skip-link:focus-visible {
   top: 12px;
@@ -159,7 +159,7 @@ tbody tr.unread .cell-app-title {
 
 .startup-notice h1 {
   margin-block-start: 0;
-  font-size: 1.5rem;
+  font-size: var(--t-2xl);
 }
 
 .startup-notice a {
@@ -183,7 +183,7 @@ tbody tr.unread .cell-app-title {
   background: var(--danger-soft);
   color: var(--danger);
   border-bottom: 1px solid var(--danger-line);
-  font-weight: 600;
+  font-weight: var(--w-ui);
   text-align: center;
 }
 
@@ -195,8 +195,8 @@ tr.unread .unread-dot {
   display: block;
   margin-top: 3px;
   color: var(--ink-500);
-  font-size: 10px;
-  font-weight: 650;
+  font-size: var(--t-xs);
+  font-weight: var(--w-ui);
 }
 
 .older-control-row td {
@@ -213,8 +213,8 @@ tr.unread .unread-dot {
   background: var(--panel);
   color: var(--brand-700);
   font: inherit;
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--t-xs);
+  font-weight: var(--w-display);
   cursor: pointer;
 }
 
@@ -240,8 +240,8 @@ tr.unread .unread-dot {
   border-radius: 999px;
   background: #f3f6f8;
   color: var(--ink-700);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: var(--t-xs);
+  font-weight: var(--w-display);
 }
 
 .project-scale.scale-gross {
@@ -264,8 +264,8 @@ tr.unread .unread-dot {
 
 .source-link {
   color: var(--brand-700);
-  font-size: 12px;
-  font-weight: 750;
+  font-size: var(--t-xs);
+  font-weight: var(--w-display);
   text-decoration: underline;
   text-underline-offset: 2px;
 }

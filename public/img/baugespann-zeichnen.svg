@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+  <title>Baugespann</title>
+  <!-- Anmeldeseite: Das Baugespann wird einmal aufgestellt, wie auf dem Bauplatz (Boden, Stangen, Latten, Fähnchen). -->
+  <style>
+    .s { stroke-dasharray: 1; stroke-dashoffset: 0; }
+    .f { opacity: 1; }
+    @media (prefers-reduced-motion: no-preference) {
+      .s { stroke-dashoffset: 1; animation: zeichnen 1.2s cubic-bezier(.16,1,.3,1) forwards; }
+      .f { opacity: 0; animation: zeigen .3s cubic-bezier(.23,1,.32,1) forwards; }
+      .d1 { animation-delay: .1s; } .d2 { animation-delay: .35s; } .d3 { animation-delay: .7s; }
+      .d4 { animation-delay: .9s; } .d5 { animation-delay: 1.15s; } .d6 { animation-delay: 1.5s; }
+      .d7 { animation-delay: 1.7s; }
+    }
+    @keyframes zeichnen { to { stroke-dashoffset: 0; } }
+    @keyframes zeigen { to { opacity: 1; } }
+  </style>
+  <path class="s d1" pathLength="1" d="M6 140h408" stroke-width="2" opacity=".55"/>
+  <g stroke-width="2.4">
+    <path class="s d2" pathLength="1" d="M40 140V70"/>
+    <path class="s d2" pathLength="1" d="M110 140V22"/>
+    <path class="s d2" pathLength="1" d="M180 140V70"/>
+    <path class="s d3" pathLength="1" d="M40 70 110 22 180 70"/>
+    <path class="s d4" pathLength="1" d="M40 70h140" opacity=".7"/>
+  </g>
+  <g stroke-width="1.6" opacity=".7">
+    <path class="s d4" pathLength="1" d="M230 140V86"/>
+    <path class="s d4" pathLength="1" d="M310 140V48"/>
+    <path class="s d4" pathLength="1" d="M390 140V86"/>
+    <path class="s d5" pathLength="1" d="M230 86 310 48 390 86"/>
+    <path class="s d6" pathLength="1" d="M230 86h160" opacity=".7"/>
+  </g>
+  <g fill="#ffffff" stroke="none">
+    <path class="f d6" d="M40 70l14 4-14 4zM180 70l14 4-14 4zM110 22l14 4-14 4z"/>
+    <path class="f d7" d="M230 86l11 3-11 3zM390 86l11 3-11 3zM310 48l11 3-11 3z" opacity=".75"/>
+  </g>
+</svg>
