@@ -488,3 +488,55 @@ body.dark .band-chip {
 .detail-panel .panel-head > div:first-child {
   flex: 1 1 12rem;
 }
+
+/* =====================================================================
+   Befunde aus Design-Kritik, Barrierefreiheits-Prüfung und Texten
+   ===================================================================== */
+
+/* Ungelesen-Punkt neben dem Gemeindenamen statt auf eigener Zeile:
+   die Zeilen werden niedriger und die Namen bleiben bündig. */
+tr.unread .unread-dot {
+  float: left;
+  margin: 0.5em 0 0 -12px;
+}
+
+/* Kein Standort: kompakter Hinweis statt grosser leerer Fläche */
+.map-fallback {
+  min-height: 0;
+  padding: 16px 18px;
+  text-align: left;
+  place-items: start;
+}
+
+/* Verwaltungs-Rail etwas breiter, damit «Zugänge & Schlüssel» auf eine
+   Zeile passt */
+@media (min-width: 901px) {
+  .admin {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .rail-item {
+    white-space: nowrap;
+  }
+}
+
+/* Touch-Ziele mindestens 44 px (WCAG 2.5.5) auf Touch-Geräten und Handy */
+@media (pointer: coarse), (max-width: 780px) {
+  .util-link,
+  .region-filter,
+  .reset-btn,
+  .filter-bar input,
+  .filter-bar select,
+  .form-card input,
+  .form-card select,
+  .detail-panel .panel-head .btn,
+  .btn,
+  .map-link,
+  .tab {
+    min-height: 44px;
+  }
+
+  .region-filter {
+    padding-inline: 14px;
+  }
+}
