@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 150" fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+  <title>Baugespann</title>
   <!-- Baugespann (Bauprofil): Stangen und Latten zeigen Lage und Höhe eines geplanten Baus -->
   <path d="M6 140h408" stroke-width="2" opacity=".55"/>
   <g stroke-width="2.4">
