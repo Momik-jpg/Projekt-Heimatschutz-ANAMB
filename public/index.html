@@ -9,6 +9,8 @@
   <meta name="theme-color" content="#0b4f7c">
   <title>Heimatschutz Aargau – Arbeitsplatz</title>
   <link rel="icon" href="wappen.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/libre-franklin-400-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/source-serif-4-600-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/tokens.css">
@@ -20,6 +22,7 @@
   <link rel="stylesheet" href="css/touch.css">
   <link rel="stylesheet" href="css/designpass.css">
   <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/upgrade.css">
 </head>
 <body>
   <noscript>
@@ -272,6 +275,7 @@
           </div>
           <div class="detail-status-row">
             <span id="detailStatusBadge" class="detail-badge-slot">Keine Auswahl</span>
+            <button id="backToList" class="btn ghost detail-back" type="button">← Zur Liste</button>
             <button id="nextOpen" class="btn ghost detail-next-btn" type="button" disabled>Nächstes offenes →</button>
           </div>
         </div>

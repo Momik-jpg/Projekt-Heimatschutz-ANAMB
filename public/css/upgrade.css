@@ -1,0 +1,298 @@
+/* =====================================================================
+   Arbeitsfläche aufwerten: mehr Platz für die Arbeitsliste, lesbarere
+   Fallzeilen, ruhigere Hierarchie und eine straffe Handy-Ansicht.
+   Steht als letzte Datei, damit die Regeln die älteren Schichten
+   gezielt übersteuern.
+   ===================================================================== */
+
+/* ---- Typografie: ausgewogene Umbrüche ------------------------------- */
+h1, h2, h3,
+.auth-copy h1,
+.empty-state h3 {
+  text-wrap: balance;
+}
+
+p,
+.lead,
+.empty-state p,
+.filter-hint {
+  text-wrap: pretty;
+}
+
+/* ---- Kopfbereich kompakter: die Arbeit beginnt weiter oben ---------- */
+.mast-main {
+  padding-block: 10px;
+}
+
+.titleband {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-top: 16px;
+  padding-bottom: 18px;
+}
+
+.titleband h1 {
+  font-size: clamp(1.5rem, 1.1rem + .8vw, 1.9rem);
+  line-height: 1.12;
+}
+
+.titleband .bread {
+  margin-bottom: 4px;
+}
+
+.titleband .lead {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+.band-chip {
+  min-height: 32px;
+  padding-block: 5px;
+  font-size: 0.8rem;
+}
+
+/* Panels füllen den verfügbaren Bildschirm, ohne dass die Seite selbst
+   scrollen muss (Kopf ca. 254 px + Abstände). */
+@media (min-width: 1181px) {
+  .list-panel,
+  .detail-panel {
+    height: calc(100vh - 318px);
+    min-height: 560px;
+  }
+}
+
+/* ---- Fallliste: Titel vollständiger lesbar --------------------------- */
+col.c-mun { width: 15%; }
+col.c-app { width: 35%; }
+col.c-hit { width: 21%; }
+col.c-due { width: 15%; }
+col.c-stat { width: 14%; }
+
+.cell-app-title {
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+
+.cell-app-sub {
+  margin-top: 2px;
+}
+
+/* Region-Label in einer Zeile mit den Filtern statt darüber gequetscht */
+.region-filters {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.region-label {
+  float: left;
+  margin-right: 6px;
+  line-height: 32px;
+}
+
+/* Sortierbare Spalten deutlicher als klickbar erkennbar */
+.table-sort-button:hover {
+  color: var(--brand-700);
+}
+
+/* ---- Login: Überschrift ohne vierzeiligen Umbruch -------------------- */
+.auth-copy h1 {
+  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.7rem);
+  line-height: 1.05;
+  max-width: 14ch;
+}
+
+/* ---- Verwaltung: Quellenliste schneller überblickbar ----------------- */
+.adm-table .qmeter + .adm-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 34ch;
+}
+
+/* ---- Zurück zur Liste (nur einspaltige Ansicht) ---------------------- */
+.detail-back {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .detail-back {
+    display: inline-flex;
+  }
+
+  .detail-panel {
+    scroll-margin-top: 8px;
+  }
+}
+
+/* ---- Handy: Kopf und Panels straffen --------------------------------- */
+@media (max-width: 780px) {
+  .mast-util {
+    padding-block: 4px;
+  }
+
+  .mast-org .dept {
+    display: none;
+  }
+
+  .mast-main {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand .wappen {
+    height: 34px;
+  }
+
+  .brand .word b {
+    font-size: 1.05rem;
+  }
+
+  .mast-tools {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .mast-tools .tool-btn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .mast-tools .tool-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* Text bleibt für Screenreader erhalten, wird aber visuell versteckt */
+  .mast-tools .tool-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .titleband {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .titleband h1 {
+    font-size: 1.4rem;
+  }
+
+  .titleband .lead {
+    font-size: 0.86rem;
+  }
+
+  .titleband-meta {
+    gap: 6px;
+  }
+
+  .band-chip {
+    flex: 0 1 auto;
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .panel-head > div:first-child {
+    flex: 1 1 100%;
+  }
+
+  .ph-actions,
+  .detail-status-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .detail-status-row .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .auth-copy h1 {
+    font-size: 1.85rem;
+  }
+}
+
+/* ---- Verwaltung auf Tablet/Handy: einspaltig statt zerquetscht -------
+   designpass.css setzt die zweispaltige Rail später als admin.css und hat
+   damit die mobile Regel überschrieben. */
+@media (max-width: 900px) {
+  .admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-rail {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .admin-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-rail .rail-label {
+    display: none;
+  }
+
+  .admin-rail .rail-item {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .admin-rail .rail-item .rc {
+    margin-left: 6px;
+  }
+}
+
+@media (max-width: 780px) {
+  .mast-org {
+    display: none;
+  }
+
+  .mast-util {
+    justify-content: flex-end;
+  }
+
+  .detail-status-row .detail-badge-slot {
+    flex: 1 1 100%;
+  }
+
+  .detail-status-row .btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Kontrast: Bruchzahl in den Kennzahlen (z. B. «/196») */
+.stat .v small {
+  color: var(--ink-500);
+}
+
+@media (max-width: 560px) {
+  /* Ungerade Anzahl Kennzahlen: letzte Kachel über die ganze Breite */
+  .stat-row .stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
