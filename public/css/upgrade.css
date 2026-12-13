@@ -296,3 +296,195 @@ col.c-stat { width: 14%; }
     grid-column: 1 / -1;
   }
 }
+
+/* =====================================================================
+   Designsprache: Werkzeug statt Prospekt
+   - Labels in normaler Schreibweise statt GROSSBUCHSTABEN
+   - Titelband flach im Aargauer Blau, ohne Verläufe
+   - Ein einziges prägendes Motiv: das Baugespann (Bauprofil), das in der
+     Schweiz jedes Baugesuch im Gelände sichtbar macht
+   ===================================================================== */
+
+/* ---- Labels: Satzschreibung, ruhig und gut lesbar -------------------- */
+.filter-bar label > span,
+.form-card label > span,
+.auth-form label > span,
+.auth-field > label,
+.fact dt,
+.assessment .ttl,
+.timeline-card .ttl,
+.map-card-head .ttl,
+.form-card .intro .ttl,
+.source-evidence-head .ttl,
+.source-evidence-facts dt,
+.stat .k,
+.admin-rail .rail-label,
+.modal-eyebrow,
+.modal-facts dt,
+.region-label,
+.team summary,
+thead th,
+.adm-table thead th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+thead th,
+.adm-table thead th,
+.table-sort-button {
+  font-size: 0.78rem;
+  color: var(--ink-600);
+}
+
+.fact dt,
+.stat .k,
+.source-evidence-facts dt {
+  color: var(--ink-600);
+}
+
+/* ---- Titelband: flaches Aargauer Blau mit Baugespann-Motiv ----------- */
+.titleband,
+body.dark .titleband {
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  background: #075c8d;
+  box-shadow: none;
+  border-bottom: 0;
+}
+
+body.dark .titleband {
+  background: #0c3a5c;
+}
+
+.titleband::before {
+  content: "";
+  position: absolute;
+  right: clamp(12px, 3vw, 48px);
+  bottom: 0;
+  width: 300px;
+  height: 108px;
+  background: url("../img/baugespann.svg") no-repeat right bottom / contain;
+  opacity: .22;
+  pointer-events: none;
+}
+
+.titleband::after,
+body.dark .titleband::after {
+  display: none;
+}
+
+.titleband-copy {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+/* Statusangaben direkt unter dem Titel statt als Kästchen rechts:
+   rechts steht das Motiv. */
+.titleband-meta {
+  position: relative;
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  gap: 4px 20px;
+  order: 2;
+}
+
+.band-chip,
+body.dark .band-chip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #d7e8f5;
+  font-size: 0.84rem;
+}
+
+.band-chip b {
+  color: #fff;
+}
+
+/* ---- Login: flache Markenfläche, Motiv als Abschluss ----------------- */
+.auth-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #075c8d;
+}
+
+.auth-copy h1 {
+  margin-top: clamp(28px, 5vw, 56px);
+}
+
+.auth-motif {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  margin-top: auto;
+  padding-top: 32px;
+  opacity: .5;
+}
+
+/* ---- Buttons ohne Pfeil-Zeichen: das Ziel steht im Text -------------- */
+.detail-next-btn,
+.detail-back {
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .titleband::before {
+    width: 220px;
+    height: 80px;
+    opacity: .16;
+  }
+}
+
+@media (max-width: 780px) {
+  .titleband::before {
+    display: none;
+  }
+
+  .titleband-meta {
+    gap: 2px 14px;
+  }
+
+  .band-chip {
+    flex: 0 1 auto;
+    font-size: 0.78rem;
+  }
+
+  .auth-motif {
+    display: none;
+  }
+}
+
+/* ---- Primärknöpfe flach: Farbe statt Verlauf und Glow ---------------- */
+.btn,
+.modal-btn-confirm {
+  background: #075c8d;
+  border-color: #075c8d;
+  box-shadow: none;
+}
+
+.btn:hover,
+.modal-btn-confirm:hover {
+  background: #054a72;
+  border-color: #054a72;
+}
+
+/* ---- Login: Formular vertikal mittig in der hellen Hälfte ------------ */
+.auth-forms {
+  display: grid;
+  align-content: center;
+}
+
+/* ---- Prüfung: Kopf darf umbrechen, statt die Fallnummer zu quetschen - */
+.detail-panel .panel-head {
+  flex-wrap: wrap;
+}
+
+.detail-panel .panel-head > div:first-child {
+  flex: 1 1 12rem;
+}
