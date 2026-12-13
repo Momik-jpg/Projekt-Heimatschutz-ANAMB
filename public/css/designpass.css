@@ -79,7 +79,7 @@ h1, h2, h3, h4 {
 }
 
 .brand .word b {
-  font-size: 1.16rem;
+  font-size: var(--t-xl);
   color: #162532;
 }
 
@@ -124,8 +124,8 @@ h1, h2, h3, h4 {
 }
 
 .titleband h1 {
-  font-size: clamp(1.7rem, 1.2rem + 1vw, 2.22rem);
-  font-weight: 800;
+  font-size: var(--t-3xl);
+  font-weight: var(--w-display);
 }
 
 .titleband .bread {
@@ -134,7 +134,7 @@ h1, h2, h3, h4 {
 
 .titleband .lead {
   color: #e8f3fb;
-  font-weight: 500;
+  font-weight: var(--w-ui);
 }
 
 .titleband-meta {
@@ -162,7 +162,7 @@ h1, h2, h3, h4 {
 .panel,
 .adm-card {
   border-color: rgba(18, 48, 76, .12);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   box-shadow: var(--shadow);
 }
 
@@ -180,8 +180,8 @@ h1, h2, h3, h4 {
 
 .panel-head h2,
 .adm-card-head h2 {
-  font-size: 1.04rem;
-  font-weight: 800;
+  font-size: var(--t-l);
+  font-weight: var(--w-display);
 }
 
 .panel-head .sub,
@@ -312,7 +312,7 @@ h1, h2, h3, h4 {
 
 .detail-next-btn {
   padding: 7px 12px;
-  font-size: .82rem;
+  font-size: var(--t-xs);
 }
 
 .detail-next-btn:disabled {
@@ -360,7 +360,7 @@ tbody tr.selected td {
 }
 
 .cell-app-title {
-  font-weight: 800;
+  font-weight: var(--w-display);
 }
 
 .cell-app-sub,
@@ -441,7 +441,7 @@ tbody tr.selected td {
 }
 
 .assessment h3 {
-  font-weight: 800;
+  font-weight: var(--w-display);
 }
 
 .timeline-card {
@@ -464,7 +464,7 @@ tbody tr.selected td {
 .admin-rail {
   gap: 6px;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: rgba(255,255,255,.72);
   border-color: rgba(18,48,76,.12);
   box-shadow: var(--shadow-sm);
@@ -493,8 +493,8 @@ tbody tr.selected td {
 }
 
 .stat .v {
-  font-size: 1.86rem;
-  font-weight: 800;
+  font-size: var(--t-2xl);
+  font-weight: var(--w-display);
 }
 
 .progress {
@@ -518,7 +518,7 @@ tbody tr.selected td {
 
 .auth-card {
   width: min(960px, 100%);
-  border-radius: 10px;
+  border-radius: var(--r-md);
 }
 
 .auth-copy {
@@ -528,8 +528,8 @@ tbody tr.selected td {
 }
 
 .auth-copy h1 {
-  font-size: clamp(2.1rem, 3.6vw, 3.45rem);
-  font-weight: 800;
+  font-size: var(--t-4xl);
+  font-weight: var(--w-display);
   line-height: .98;
 }
 

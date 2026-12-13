@@ -35,7 +35,7 @@ p,
 }
 
 .titleband h1 {
-  font-size: clamp(1.5rem, 1.1rem + .8vw, 1.9rem);
+  font-size: var(--t-3xl);
   line-height: 1.12;
 }
 
@@ -45,13 +45,13 @@ p,
 
 .titleband .lead {
   margin-top: 4px;
-  font-size: 0.92rem;
+  font-size: var(--t-m);
 }
 
 .band-chip {
   min-height: 32px;
   padding-block: 5px;
-  font-size: 0.8rem;
+  font-size: var(--t-xs);
 }
 
 /* Panels füllen den verfügbaren Bildschirm, ohne dass die Seite selbst
@@ -99,7 +99,7 @@ col.c-stat { width: 14%; }
 
 /* ---- Login: Überschrift ohne vierzeiligen Umbruch -------------------- */
 .auth-copy h1 {
-  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.7rem);
+  font-size: var(--t-4xl);
   line-height: 1.05;
   max-width: 14ch;
 }
@@ -149,7 +149,7 @@ col.c-stat { width: 14%; }
   }
 
   .brand .word b {
-    font-size: 1.05rem;
+    font-size: var(--t-l);
   }
 
   .mast-tools {
@@ -188,11 +188,11 @@ col.c-stat { width: 14%; }
   }
 
   .titleband h1 {
-    font-size: 1.4rem;
+    font-size: var(--t-2xl);
   }
 
   .titleband .lead {
-    font-size: 0.86rem;
+    font-size: var(--t-s);
   }
 
   .titleband-meta {
@@ -203,7 +203,7 @@ col.c-stat { width: 14%; }
     flex: 0 1 auto;
     min-height: 28px;
     padding: 4px 9px;
-    font-size: 0.74rem;
+    font-size: var(--t-xs);
   }
 
   .panel-head {
@@ -227,7 +227,7 @@ col.c-stat { width: 14%; }
   }
 
   .auth-copy h1 {
-    font-size: 1.85rem;
+    font-size: var(--t-2xl);
   }
 }
 
@@ -327,14 +327,14 @@ thead th,
 .adm-table thead th {
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.8rem;
-  font-weight: 650;
+  font-size: var(--t-xs);
+  font-weight: var(--w-ui);
 }
 
 thead th,
 .adm-table thead th,
 .table-sort-button {
-  font-size: 0.78rem;
+  font-size: var(--t-xs);
   color: var(--ink-600);
 }
 
@@ -399,7 +399,7 @@ body.dark .band-chip {
   background: none;
   box-shadow: none;
   color: #d7e8f5;
-  font-size: 0.84rem;
+  font-size: var(--t-xs);
 }
 
 .band-chip b {
@@ -452,7 +452,7 @@ body.dark .band-chip {
 
   .band-chip {
     flex: 0 1 auto;
-    font-size: 0.78rem;
+    font-size: var(--t-xs);
   }
 
   .auth-motif {

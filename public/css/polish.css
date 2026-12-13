@@ -287,7 +287,7 @@ body.dark .leaflet-bar { border-color: var(--panel-border); }
   border-bottom: 1px solid var(--panel-border);
   background: var(--surface-quiet, #f7fafc);
   color: var(--ink-600);
-  font-size: 0.76rem;
+  font-size: var(--t-xs);
   line-height: 1.45;
 }
 

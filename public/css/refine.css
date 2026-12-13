@@ -34,7 +34,7 @@ body {
   filter: drop-shadow(0 5px 8px rgba(16,35,56,.12));
 }
 
-.brand .word b { font-size: 1.18rem; }
+.brand .word b { font-size: var(--t-xl); }
 .brand .word span { color: var(--ink-600); }
 
 .tool-btn,
@@ -114,7 +114,7 @@ body {
 }
 
 .titleband h1 {
-  font-size: clamp(1.55rem, 1.15rem + .9vw, 2rem);
+  font-size: var(--t-3xl);
 }
 
 .titleband .lead {
@@ -297,7 +297,7 @@ tbody tr.selected td:first-child {
 }
 
 .stat .v {
-  font-size: 1.78rem;
+  font-size: var(--t-2xl);
 }
 
 .run-item,
