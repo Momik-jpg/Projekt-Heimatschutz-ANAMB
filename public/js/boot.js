@@ -192,6 +192,11 @@ function wireEvents() {
     });
   });
 
+  // Enter im Suchfeld darf das Filterformular nicht absenden: sonst lädt die Seite
+  // neu und Suche, Filter und Auswahl gehen verloren. Inline-Handler blockiert die CSP.
+  el.fltSearch.closest("form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+  });
   el.fltSearch.addEventListener("input", (event) => {
     state.filters.search = event.target.value;
     renderTable();

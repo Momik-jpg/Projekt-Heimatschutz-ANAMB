@@ -273,3 +273,103 @@ body.dark .leaflet-control-zoom-out {
 }
 body.dark .leaflet-bar a:hover { background: #1d2f49; color: #eaf4fd; }
 body.dark .leaflet-bar { border-color: var(--panel-border); }
+
+/* Parzellen-Suchhinweis: eigene Zeile unter den Filtern, auf Desktop und
+   Mobile sichtbar und im Stil der übrigen Hilfetexte. */
+.list-panel {
+  /* panel-head, tabs, region-filters, filter-bar, filter-hint, table-shell */
+  grid-template-rows: auto auto auto auto auto minmax(0, 1fr);
+}
+
+.filter-hint {
+  margin: 0;
+  padding: 7px 18px 8px;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--surface-quiet, #f7fafc);
+  color: var(--ink-600);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+body.dark .filter-hint {
+  background: transparent;
+  color: var(--ink-700);
+}
+
+/* Sparkline-Zusammenfassung in der Verwaltung: Kontrast mind. 4.5:1 */
+.spark-sum small {
+  color: var(--ink-500);
+}
+
+/* Ungelesene Fälle bleiben auch auf geraden Zeilen der Zebra-Ansicht markiert. */
+body.zebra tbody tr.unread:nth-child(even):not(.selected) td {
+  background-color: #f1f8fd;
+}
+
+body.dark.zebra tbody tr.unread:nth-child(even):not(.selected) td {
+  background-color: rgba(86,168,230,.10);
+}
+
+@media (max-width: 780px) {
+  .filter-hint {
+    padding-inline: 14px;
+  }
+
+  /* Mobile Kartenansicht: Hintergrund auf der ganzen Zeile statt pro Zelle,
+     sonst entstehen helle Flecken zwischen den Zellen ungelesener Fälle. */
+  .list-panel tbody tr[data-id] td,
+  .list-panel tbody tr[data-id]:hover td,
+  .list-panel tbody tr[data-id]:nth-child(even) td {
+    background: transparent;
+  }
+
+  body.zebra .list-panel tbody tr[data-id]:nth-child(even):not(.selected) td,
+  body.dark.zebra .list-panel tbody tr[data-id]:nth-child(even):not(.selected) td {
+    background: transparent;
+  }
+
+  .list-panel tbody tr[data-id] {
+    background: var(--panel, #fff);
+  }
+
+  body.zebra:not(.dark) .list-panel tbody tr[data-id]:nth-child(even):not(.unread):not(.selected) {
+    background: var(--surface-quiet);
+  }
+
+  .list-panel tbody tr.unread[data-id] {
+    background: #f1f8fd;
+  }
+
+  .list-panel tbody tr[data-id]:hover {
+    background: var(--row-hover);
+  }
+
+  .list-panel tbody tr.selected[data-id] {
+    background: var(--brand-50);
+    box-shadow: inset 4px 0 0 var(--brand-700);
+  }
+
+  .list-panel tbody tr.selected[data-id] td:first-child {
+    box-shadow: none;
+  }
+
+  body.dark .list-panel tbody tr[data-id] td,
+  body.dark .list-panel tbody tr[data-id]:hover td,
+  body.dark .list-panel tbody tr[data-id]:nth-child(even) td,
+  body.dark .list-panel tbody tr.selected[data-id] td,
+  body.dark .list-panel tbody tr.unread[data-id] td {
+    background: transparent;
+  }
+
+  body.dark .list-panel tbody tr[data-id] {
+    background: transparent;
+  }
+
+  body.dark .list-panel tbody tr.unread[data-id] {
+    background: rgba(86,168,230,.10);
+  }
+
+  body.dark .list-panel tbody tr.selected[data-id] {
+    background: rgba(86,168,230,.16);
+  }
+}
