@@ -540,3 +540,8 @@ tr.unread .unread-dot {
     padding-inline: 14px;
   }
 }
+
+/* «Zur Liste» nur zeigen, wenn ein Fall offen ist */
+.detail-panel:has(#detailBody.hidden) .detail-back {
+  display: none;
+}
