@@ -28,7 +28,7 @@ test("Startup: am schmalen Bildschirm ist beim Warten ein Hinweis mit Neuladen s
   } finally {
     config.release();
   }
-  await expect(page.getByRole("heading", { name: "Anmelden und produktiv arbeiten" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Baugesuche im Team prüfen" })).toBeVisible();
   await expect(page.locator("#loginUsername")).toBeFocused();
   await expect(page.getByRole("link", { name: "Seite neu laden" })).toBeHidden();
 });

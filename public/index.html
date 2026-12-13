@@ -4,8 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Heimatschutz Aargau - Arbeitsplatz</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Interner Arbeitsplatz des Heimatschutzes Aargau zur Sichtung und Prüfung von Baugesuchen.">
+  <meta name="theme-color" content="#0b4f7c">
+  <title>Heimatschutz Aargau – Arbeitsplatz</title>
   <link rel="icon" href="wappen.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/libre-franklin-400-800-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/source-serif-4-600-800-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/tokens.css">
@@ -17,6 +22,7 @@
   <link rel="stylesheet" href="css/touch.css">
   <link rel="stylesheet" href="css/designpass.css">
   <link rel="stylesheet" href="css/polish.css">
+  <link rel="stylesheet" href="css/upgrade.css">
 </head>
 <body>
   <noscript>
@@ -24,22 +30,22 @@
       Diese Anwendung benötigt JavaScript. Bitte aktivieren Sie JavaScript im Browser, um den Arbeitsplatz zu nutzen.
     </div>
   </noscript>
-  <section id="authShell" class="auth-shell hidden" aria-labelledby="loginTitle">
+  <main id="authShell" class="auth-shell hidden" aria-labelledby="loginTitle">
     <div class="auth-card">
       <div class="auth-copy">
         <span class="brand auth-brand">
           <img class="wappen" src="wappen.svg" alt="Wappen Kanton Aargau">
           <span class="word"><b>Heimatschutz Aargau</b><span>Interner Arbeitsplatz Denkmalpflege</span></span>
         </span>
-        <p class="auth-eyebrow">Geschützter Zugang</p>
-        <h1 id="loginTitle">Anmelden und produktiv arbeiten</h1>
-        <p>Nach dem Login werden Baugesuche, Teamnotizen, Importe und Gemeindequellen direkt aus dem bestehenden System geladen.</p>
+        <h1 id="loginTitle">Baugesuche im Team prüfen</h1>
+        <p>Mit dem Teamkonto anmelden, um neue Publikationen zu sichten, mit den AGIS-Schutzdaten abzugleichen und gemeinsam zu entscheiden.</p>
+        <img class="auth-motif" src="img/baugespann.svg" alt="" width="420" height="150">
       </div>
 
       <div class="auth-forms">
         <form id="loginForm" class="auth-form">
-          <h2>Login</h2>
-          <label><span>Benutzername</span><input id="loginUsername" type="text" autocomplete="username" placeholder="lucia.vettori"></label>
+          <h2>Anmelden</h2>
+          <label><span>Benutzername</span><input id="loginUsername" type="text" autocomplete="username" placeholder="vorname.nachname"></label>
           <div class="auth-field password-field">
             <label for="loginPassword">Passwort</label>
             <span class="password-input-wrap">
@@ -134,7 +140,7 @@
         </form>
       </div>
     </div>
-  </section>
+  </main>
 
   <div id="appShell" class="app hidden">
     <a class="skip-link" href="#mainContent">Zum Inhalt springen</a>
@@ -180,7 +186,6 @@
     <main class="view active" id="view-work" tabindex="-1"><span id="mainContent" tabindex="-1" class="sr-only">Hauptinhalt</span>
     <div class="titleband">
       <div class="titleband-copy">
-        <p class="bread">Startseite › Baugesuche › <span>Arbeitsliste</span></p>
         <h1>Arbeitsliste Baugesuche</h1>
         <p class="lead">Prüfen, priorisieren und im Team abschliessen.</p>
       </div>
@@ -218,8 +223,8 @@
           <button class="region-filter" data-region="Freiamt" type="button" aria-pressed="false">Freiamt</button>
           <span class="region-hint">Keine Auswahl zeigt alle Regionen.</span>
         </fieldset>
-        <form class="filter-bar" onsubmit="return false">
-          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse, Parzelle 1234" aria-describedby="worklistSearchHint worklistSearchHelp"></label>
+        <form id="filterForm" class="filter-bar" aria-label="Arbeitsliste filtern">
+          <label class="fb-search"><span>Suche</span><input id="fltSearch" type="search" placeholder="Ort, Adresse, Parzelle" aria-describedby="worklistSearchHint worklistSearchHelp"></label>
           <span id="worklistSearchHelp" class="sr-only">Parzellen 1234 und 5678 zeigt Gesuche, in denen beide Nummern erfasst sind. Parzelle:1234, 5678 funktioniert ebenfalls.</span>
           <label class="fb-municipality"><span>Ort</span><select id="fltMun"><option value="">Alle Gemeinden</option></select></label>
           <label><span>AGIS-Treffer</span>
@@ -243,16 +248,16 @@
           </label>
           <button id="resetFilters" class="reset-btn" type="button">Zurücksetzen</button>
         </form>
-        <p id="worklistSearchHint" class="sub">Für eine genaue Parzellensuche «Parzelle 1234» eingeben. Eine Zahl allein sucht im Text und in Adressen.</p>
+        <p id="worklistSearchHint" class="filter-hint">Für eine genaue Parzellensuche «Parzelle 1234» eingeben. Eine Zahl allein sucht im Text und in Adressen.</p>
         <div class="table-shell">
           <table>
             <colgroup><col class="c-mun"><col class="c-app"><col class="c-hit"><col class="c-due"><col class="c-stat"></colgroup>
             <thead><tr>
               <th scope="col" class="sortable" data-sort="municipality"><button type="button" class="table-sort-button">Gemeinde <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
-              <th>Baugesuch</th>
-              <th>AGIS-Treffer</th>
+              <th scope="col">Baugesuch</th>
+              <th scope="col">AGIS-Treffer</th>
               <th scope="col" class="sortable" data-sort="dueDays"><button type="button" class="table-sort-button" aria-describedby="worklistDateHint">Internes Prüfdatum <svg class="sort-ind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="m6 15 6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></th>
-              <th>Status</th>
+              <th scope="col">Status</th>
             </tr></thead>
             <tbody id="tbody"></tbody>
           </table>
@@ -269,7 +274,8 @@
           </div>
           <div class="detail-status-row">
             <span id="detailStatusBadge" class="detail-badge-slot">Keine Auswahl</span>
-            <button id="nextOpen" class="btn ghost detail-next-btn" type="button" disabled>Nächstes offenes →</button>
+            <button id="backToList" class="btn ghost detail-back" type="button">Zur Liste</button>
+            <button id="nextOpen" class="btn ghost detail-next-btn" type="button" disabled>Nächster offener Fall</button>
           </div>
         </div>
 
@@ -282,7 +288,7 @@
               <path d="m76 76 8 8" stroke="#007ab8" stroke-width="3" stroke-linecap="round"/>
             </svg>
             <h3>Kein Fall ausgewählt</h3>
-            <p>Wählen Sie links ein Baugesuch, um Fakten, Karte, Verlauf und Bearbeitung zu sehen.</p>
+            <p>Wählen Sie in der Liste ein Baugesuch, um Fakten, Karte, Verlauf und Bearbeitung zu sehen.</p>
           </div>
         </div>
 
@@ -346,7 +352,7 @@
             <div class="tl" id="timeline"></div>
           </section>
 
-          <form class="form-card" onsubmit="return false">
+          <form class="form-card">
             <div class="intro"><p class="ttl">Interne Bearbeitung</p><p>Team-Status, Zuständigkeit und interne Notiz erfassen.</p></div>
             <div class="form-grid">
               <label><span>Team-Status</span>
@@ -387,7 +393,6 @@
     <main class="view" id="view-admin">
     <div class="titleband">
       <div class="titleband-copy">
-        <p class="bread">Startseite › <span>Verwaltung</span></p>
         <h1>Verwaltung</h1>
         <p class="lead">Datenquellen, Importe und Zugänge der Denkmalpflege.</p>
       </div>
@@ -436,7 +441,7 @@
             </div>
             <div class="adm-card-body flush">
               <table class="adm-table">
-                <thead><tr><th>Gemeinde</th><th>Quelltyp</th><th>Quellenqualität</th><th>Trend</th><th>Letzter Abruf</th><th>Treffer</th><th>Status</th><th class="cell-actions">Aktion</th></tr></thead>
+                <thead><tr><th scope="col">Gemeinde</th><th scope="col">Quelltyp</th><th scope="col">Quellenqualität</th><th scope="col">Trend</th><th scope="col">Letzter Abruf</th><th scope="col">Treffer</th><th scope="col">Status</th><th scope="col" class="cell-actions">Aktion</th></tr></thead>
                 <tbody id="srcBody"></tbody>
               </table>
             </div>
@@ -472,7 +477,7 @@
             </div>
             <div class="adm-card-body flush">
               <table class="adm-table">
-                <thead><tr><th>Person / Dienst</th><th>Rolle</th><th>Schlüssel</th><th>Status</th><th class="cell-actions">Aktion</th></tr></thead>
+                <thead><tr><th scope="col">Person / Dienst</th><th scope="col">Rolle</th><th scope="col">Schlüssel</th><th scope="col">Status</th><th scope="col" class="cell-actions">Aktion</th></tr></thead>
                 <tbody id="keysBody"></tbody>
               </table>
             </div>

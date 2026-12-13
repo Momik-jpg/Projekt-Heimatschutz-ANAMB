@@ -396,7 +396,7 @@ function renderDetail(decisionFieldsBeforeRequest = null) {
   el.detailHelper.textContent = `${item.id} · ${item.municipality || "-"}`;
   el.fMun.textContent = item.municipality || "-";
   el.fAddr.textContent = readableAddress(item);
-  el.fParcel.textContent = item.parcel || "-";
+  el.fParcel.textContent = item.parcel || "Nicht publiziert";
   el.fPub.textContent = formatDate(item.publicationDate);
   el.fDue.innerHTML = `${escapeHtml(formatDate(objectionDeadline(item)))} <span class="cell-due-meta cell-due-meta-inline ${due.cls}">· ${escapeHtml(due.txt)}</span>`;
   el.fAgis.textContent = item.agisMatch || protection.label;
@@ -651,19 +651,21 @@ function renderImportPane() {
   const statRow = $("#pane-import .stat-row");
   const protectionHits = state.items.filter((item) => item.protectionStatus && item.protectionStatus !== "no-hit").length;
   const statusLabel = job.status === "error" ? "Fehler" : job.status === "success" ? "Erfolgreich" : job.status ? job.status : "Bereit";
+  const lastRunValue = job.lastSuccessAt || job.lastRunAt ? formatDateTime(job.lastSuccessAt || job.lastRunAt) : "Noch kein Lauf";
+  const lastRunLine = job.lastRunAt ? formatDateTime(job.lastRunAt) : "noch keiner";
   const syncPaused = sync.enabled === false;
   const nextRunLabel = job.nextRunAt ? formatDateTime(job.nextRunAt) : syncPaused ? "Automatik pausiert" : "Noch nicht geplant";
-  const intervalValue = job.nextRunAt ? (sync.intervalHours ?? 168) : "-";
+  const intervalValue = job.nextRunAt ? (sync.intervalHours ?? 168) : "";
   const intervalUnit = job.nextRunAt ? "Std." : syncPaused ? "pausiert" : "offen";
   if (statRow) {
     statRow.innerHTML = `
-      <div class="stat"><p class="k">Letzter Lauf</p><p class="v stat-time">${escapeHtml(formatDateTime(job.lastSuccessAt || job.lastRunAt))}</p><p class="d ${job.status === "error" ? "warn" : "up"}">${escapeHtml(statusLabel)}</p></div>
+      <div class="stat"><p class="k">Letzter Lauf</p><p class="v stat-time">${escapeHtml(lastRunValue)}</p><p class="d ${job.status === "error" ? "warn" : "up"}">${escapeHtml(statusLabel)}</p></div>
       <div class="stat"><p class="k">Neue Baugesuche</p><p class="v">${escapeHtml(job.lastImportedCount ?? 0)}</p><p class="d up">letzter Import</p></div>
       <div class="stat"><p class="k">AGIS-Treffer</p><p class="v">${escapeHtml(protectionHits)}</p><p class="d warn">zu prüfen</p></div>
-      <div class="stat"><p class="k">Fehlerquellen</p><p class="v">${job.lastError ? "1" : "0"}</p><p class="d ${job.lastError ? "warn" : "mut"}">${escapeHtml(job.lastError ? truncate(job.lastError, 38) : "keine")}</p></div>`;
+      <div class="stat"><p class="k">Fehlerquellen</p><p class="v">${job.lastError ? "1" : "0"}</p><p class="d ${job.lastError ? "warn" : "mut"}">${escapeHtml(job.lastError ? truncate(job.lastError, 38) : "keine Fehler gemeldet")}</p></div>`;
   }
   el.runList.innerHTML = `
-    <div class="run-item"><span class="run-dot ${job.status === "error" ? "err" : "ok"}"></span><div class="run-main"><div class="t">${escapeHtml(sync.sourceLabel || "Gemeindequellen")}</div><div class="m">Letzter Lauf: ${escapeHtml(formatDateTime(job.lastRunAt))}</div></div><div class="run-num"><div class="n">${escapeHtml(job.lastImportedCount ?? 0)}</div><div class="u">Importe</div></div></div>
+    <div class="run-item"><span class="run-dot ${job.status === "error" ? "err" : "ok"}"></span><div class="run-main"><div class="t">${escapeHtml(sync.sourceLabel || "Gemeindequellen")}</div><div class="m">Letzter Lauf: ${escapeHtml(lastRunLine)}</div></div><div class="run-num"><div class="n">${escapeHtml(job.lastImportedCount ?? 0)}</div><div class="u">Importe</div></div></div>
     <div class="run-item"><span class="run-dot run-now"></span><div class="run-main"><div class="t">Nächster geplanter Lauf</div><div class="m">${escapeHtml(nextRunLabel)}</div></div><div class="run-num"><div class="n">${escapeHtml(intervalValue)}</div><div class="u">${escapeHtml(intervalUnit)}</div></div></div>`;
 }
 

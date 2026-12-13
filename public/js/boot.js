@@ -192,6 +192,11 @@ function wireEvents() {
     });
   });
 
+  // Enter im Suchfeld darf das Filterformular nicht absenden: sonst lädt die Seite
+  // neu und Suche, Filter und Auswahl gehen verloren. Inline-Handler blockiert die CSP.
+  el.fltSearch.closest("form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+  });
   el.fltSearch.addEventListener("input", (event) => {
     state.filters.search = event.target.value;
     renderTable();
@@ -244,6 +249,23 @@ function wireEvents() {
     }
     const row = event.target.closest("tr[data-id]");
     if (row) selectItem(row.dataset.id);
+  });
+  // Einspaltige Ansicht (Tablet/Handy): Nach der Auswahl direkt zur Prüfung
+  // springen und von dort mit «Zur Liste» zum gewählten Fall zurückkehren.
+  const singleColumn = window.matchMedia("(max-width: 1180px)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const scrollBehavior = () => (reducedMotion.matches ? "auto" : "smooth");
+  el.tbody.addEventListener("click", (event) => {
+    if (!singleColumn.matches || event.detail === 0) return;
+    if (!event.target.closest("[data-open-application], tr[data-id]")) return;
+    requestAnimationFrame(() => {
+      $(".detail-panel")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+    });
+  });
+  $("#backToList")?.addEventListener("click", () => {
+    const target = el.tbody.querySelector("tr.selected") || $(".list-panel");
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+    target?.querySelector("[data-open-application]")?.focus({ preventScroll: true });
   });
   $$(".table-sort-button").forEach((button) => {
     button.addEventListener("click", () => {

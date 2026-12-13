@@ -144,6 +144,8 @@ export function setCommonSecurityHeaders(_request, response, next) {
   response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", "DENY");
+  // Interne Anwendung: Suchmaschinen sollen weder Login noch API indexieren.
+  response.setHeader("X-Robots-Tag", "noindex, nofollow");
   next();
 }
 

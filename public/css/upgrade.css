@@ -1,0 +1,547 @@
+/* =====================================================================
+   Arbeitsfläche aufwerten: mehr Platz für die Arbeitsliste, lesbarere
+   Fallzeilen, ruhigere Hierarchie und eine straffe Handy-Ansicht.
+   Steht als letzte Datei, damit die Regeln die älteren Schichten
+   gezielt übersteuern.
+   ===================================================================== */
+
+/* ---- Typografie: ausgewogene Umbrüche ------------------------------- */
+h1, h2, h3,
+.auth-copy h1,
+.empty-state h3 {
+  text-wrap: balance;
+}
+
+p,
+.lead,
+.empty-state p,
+.filter-hint {
+  text-wrap: pretty;
+}
+
+/* ---- Kopfbereich kompakter: die Arbeit beginnt weiter oben ---------- */
+.mast-main {
+  padding-block: 10px;
+}
+
+.titleband {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-top: 16px;
+  padding-bottom: 18px;
+}
+
+.titleband h1 {
+  font-size: clamp(1.5rem, 1.1rem + .8vw, 1.9rem);
+  line-height: 1.12;
+}
+
+.titleband .bread {
+  margin-bottom: 4px;
+}
+
+.titleband .lead {
+  margin-top: 4px;
+  font-size: 0.92rem;
+}
+
+.band-chip {
+  min-height: 32px;
+  padding-block: 5px;
+  font-size: 0.8rem;
+}
+
+/* Panels füllen den verfügbaren Bildschirm, ohne dass die Seite selbst
+   scrollen muss (Kopf ca. 254 px + Abstände). */
+@media (min-width: 1181px) {
+  .list-panel,
+  .detail-panel {
+    height: calc(100vh - 318px);
+    min-height: 560px;
+  }
+}
+
+/* ---- Fallliste: Titel vollständiger lesbar --------------------------- */
+col.c-mun { width: 15%; }
+col.c-app { width: 35%; }
+col.c-hit { width: 21%; }
+col.c-due { width: 15%; }
+col.c-stat { width: 14%; }
+
+.cell-app-title {
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+}
+
+.cell-app-sub {
+  margin-top: 2px;
+}
+
+/* Region-Label in einer Zeile mit den Filtern statt darüber gequetscht */
+.region-filters {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.region-label {
+  float: left;
+  margin-right: 6px;
+  line-height: 32px;
+}
+
+/* Sortierbare Spalten deutlicher als klickbar erkennbar */
+.table-sort-button:hover {
+  color: var(--brand-700);
+}
+
+/* ---- Login: Überschrift ohne vierzeiligen Umbruch -------------------- */
+.auth-copy h1 {
+  font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.7rem);
+  line-height: 1.05;
+  max-width: 14ch;
+}
+
+/* ---- Verwaltung: Quellenliste schneller überblickbar ----------------- */
+.adm-table .qmeter + .adm-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 34ch;
+}
+
+/* ---- Zurück zur Liste (nur einspaltige Ansicht) ---------------------- */
+.detail-back {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .detail-back {
+    display: inline-flex;
+  }
+
+  .detail-panel {
+    scroll-margin-top: 8px;
+  }
+}
+
+/* ---- Handy: Kopf und Panels straffen --------------------------------- */
+@media (max-width: 780px) {
+  .mast-util {
+    padding-block: 4px;
+  }
+
+  .mast-org .dept {
+    display: none;
+  }
+
+  .mast-main {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand .wappen {
+    height: 34px;
+  }
+
+  .brand .word b {
+    font-size: 1.05rem;
+  }
+
+  .mast-tools {
+    width: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .mast-tools .tool-btn {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .mast-tools .tool-btn svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  /* Text bleibt für Screenreader erhalten, wird aber visuell versteckt */
+  .mast-tools .tool-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .titleband {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .titleband h1 {
+    font-size: 1.4rem;
+  }
+
+  .titleband .lead {
+    font-size: 0.86rem;
+  }
+
+  .titleband-meta {
+    gap: 6px;
+  }
+
+  .band-chip {
+    flex: 0 1 auto;
+    min-height: 28px;
+    padding: 4px 9px;
+    font-size: 0.74rem;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .panel-head > div:first-child {
+    flex: 1 1 100%;
+  }
+
+  .ph-actions,
+  .detail-status-row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .detail-status-row .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .auth-copy h1 {
+    font-size: 1.85rem;
+  }
+}
+
+/* ---- Verwaltung auf Tablet/Handy: einspaltig statt zerquetscht -------
+   designpass.css setzt die zweispaltige Rail später als admin.css und hat
+   damit die mobile Regel überschrieben. */
+@media (max-width: 900px) {
+  .admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-rail {
+    display: flex;
+    flex-direction: row;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .admin-rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-rail .rail-label {
+    display: none;
+  }
+
+  .admin-rail .rail-item {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .admin-rail .rail-item .rc {
+    margin-left: 6px;
+  }
+}
+
+@media (max-width: 780px) {
+  .mast-org {
+    display: none;
+  }
+
+  .mast-util {
+    justify-content: flex-end;
+  }
+
+  .detail-status-row .detail-badge-slot {
+    flex: 1 1 100%;
+  }
+
+  .detail-status-row .btn {
+    flex: 1 1 0;
+  }
+}
+
+/* Kontrast: Bruchzahl in den Kennzahlen (z. B. «/196») */
+.stat .v small {
+  color: var(--ink-500);
+}
+
+@media (max-width: 560px) {
+  /* Ungerade Anzahl Kennzahlen: letzte Kachel über die ganze Breite */
+  .stat-row .stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* =====================================================================
+   Designsprache: Werkzeug statt Prospekt
+   - Labels in normaler Schreibweise statt GROSSBUCHSTABEN
+   - Titelband flach im Aargauer Blau, ohne Verläufe
+   - Ein einziges prägendes Motiv: das Baugespann (Bauprofil), das in der
+     Schweiz jedes Baugesuch im Gelände sichtbar macht
+   ===================================================================== */
+
+/* ---- Labels: Satzschreibung, ruhig und gut lesbar -------------------- */
+.filter-bar label > span,
+.form-card label > span,
+.auth-form label > span,
+.auth-field > label,
+.fact dt,
+.assessment .ttl,
+.timeline-card .ttl,
+.map-card-head .ttl,
+.form-card .intro .ttl,
+.source-evidence-head .ttl,
+.source-evidence-facts dt,
+.stat .k,
+.admin-rail .rail-label,
+.modal-eyebrow,
+.modal-facts dt,
+.region-label,
+.team summary,
+thead th,
+.adm-table thead th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+thead th,
+.adm-table thead th,
+.table-sort-button {
+  font-size: 0.78rem;
+  color: var(--ink-600);
+}
+
+.fact dt,
+.stat .k,
+.source-evidence-facts dt {
+  color: var(--ink-600);
+}
+
+/* ---- Titelband: flaches Aargauer Blau mit Baugespann-Motiv ----------- */
+.titleband,
+body.dark .titleband {
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  background: #075c8d;
+  box-shadow: none;
+  border-bottom: 0;
+}
+
+body.dark .titleband {
+  background: #0c3a5c;
+}
+
+.titleband::before {
+  content: "";
+  position: absolute;
+  right: clamp(12px, 3vw, 48px);
+  bottom: 0;
+  width: 300px;
+  height: 108px;
+  background: url("../img/baugespann.svg") no-repeat right bottom / contain;
+  opacity: .22;
+  pointer-events: none;
+}
+
+.titleband::after,
+body.dark .titleband::after {
+  display: none;
+}
+
+.titleband-copy {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+/* Statusangaben direkt unter dem Titel statt als Kästchen rechts:
+   rechts steht das Motiv. */
+.titleband-meta {
+  position: relative;
+  flex: 1 1 100%;
+  justify-content: flex-start;
+  gap: 4px 20px;
+  order: 2;
+}
+
+.band-chip,
+body.dark .band-chip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #d7e8f5;
+  font-size: 0.84rem;
+}
+
+.band-chip b {
+  color: #fff;
+}
+
+/* ---- Login: flache Markenfläche, Motiv als Abschluss ----------------- */
+.auth-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #075c8d;
+}
+
+.auth-copy h1 {
+  margin-top: clamp(28px, 5vw, 56px);
+}
+
+.auth-motif {
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  margin-top: auto;
+  padding-top: 32px;
+  opacity: .5;
+}
+
+/* ---- Buttons ohne Pfeil-Zeichen: das Ziel steht im Text -------------- */
+.detail-next-btn,
+.detail-back {
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .titleband::before {
+    width: 220px;
+    height: 80px;
+    opacity: .16;
+  }
+}
+
+@media (max-width: 780px) {
+  .titleband::before {
+    display: none;
+  }
+
+  .titleband-meta {
+    gap: 2px 14px;
+  }
+
+  .band-chip {
+    flex: 0 1 auto;
+    font-size: 0.78rem;
+  }
+
+  .auth-motif {
+    display: none;
+  }
+}
+
+/* ---- Primärknöpfe flach: Farbe statt Verlauf und Glow ---------------- */
+.btn,
+.modal-btn-confirm {
+  background: #075c8d;
+  border-color: #075c8d;
+  box-shadow: none;
+}
+
+.btn:hover,
+.modal-btn-confirm:hover {
+  background: #054a72;
+  border-color: #054a72;
+}
+
+/* ---- Login: Formular vertikal mittig in der hellen Hälfte ------------ */
+.auth-forms {
+  display: grid;
+  align-content: center;
+}
+
+/* ---- Prüfung: Kopf darf umbrechen, statt die Fallnummer zu quetschen - */
+.detail-panel .panel-head {
+  flex-wrap: wrap;
+}
+
+.detail-panel .panel-head > div:first-child {
+  flex: 1 1 12rem;
+}
+
+/* =====================================================================
+   Befunde aus Design-Kritik, Barrierefreiheits-Prüfung und Texten
+   ===================================================================== */
+
+/* Ungelesen-Punkt neben dem Gemeindenamen statt auf eigener Zeile:
+   die Zeilen werden niedriger und die Namen bleiben bündig. */
+tr.unread .unread-dot {
+  float: left;
+  margin: 0.5em 0 0 -12px;
+}
+
+/* Kein Standort: kompakter Hinweis statt grosser leerer Fläche */
+.map-fallback {
+  min-height: 0;
+  padding: 16px 18px;
+  text-align: left;
+  place-items: start;
+}
+
+/* Verwaltungs-Rail etwas breiter, damit «Zugänge & Schlüssel» auf eine
+   Zeile passt */
+@media (min-width: 901px) {
+  .admin {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .rail-item {
+    white-space: nowrap;
+  }
+}
+
+/* Touch-Ziele mindestens 44 px (WCAG 2.5.5) auf Touch-Geräten und Handy */
+@media (pointer: coarse), (max-width: 780px) {
+  .util-link,
+  .region-filter,
+  .reset-btn,
+  .filter-bar input,
+  .filter-bar select,
+  .form-card input,
+  .form-card select,
+  .detail-panel .panel-head .btn,
+  .btn,
+  .map-link,
+  .tab {
+    min-height: 44px;
+  }
+
+  .region-filter {
+    padding-inline: 14px;
+  }
+}
+
+/* «Zur Liste» nur zeigen, wenn ein Fall offen ist */
+.detail-panel:has(#detailBody.hidden) .detail-back {
+  display: none;
+}
